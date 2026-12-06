@@ -1,0 +1,74 @@
+import { useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Eye, EyeOff } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import { errorMessage } from '../api/client';
+import { ErrorAlert, InfoAlert, Spinner } from '../components/ui';
+import AuthShell from './AuthShell';
+
+const DEMO = [
+  ['Admin', 'admin@smartagri.rw'], ['Farmer', 'farmer@smartagri.rw'], ['Manager', 'manager@smartagri.rw'],
+  ['Worker', 'worker@smartagri.rw'], ['Officer', 'officer@smartagri.rw'], ['Buyer', 'buyer@smartagri.rw'],
+];
+
+export default function Login() {
+  const { login } = useAuth();
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [show, setShow] = useState(false);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (!email || !password) { setError('Enter your email and password'); return; }
+    setBusy(true);
+    setError('');
+    try {
+      await login(email.trim(), password);
+      navigate('/');
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <AuthShell title="Welcome back" subtitle="Sign in to your SmartAgri account">
+      {params.get('expired') && <div className="mb-4"><InfoAlert tone="amber">Your session expired. Please sign in again.</InfoAlert></div>}
+      <ErrorAlert message={error} />
+      <form onSubmit={submit} className="space-y-4" noValidate>
+        <div>
+          <label className="label" htmlFor="email">Email address</label>
+          <input id="email" type="email" className="input" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
+        </div>
+        <div>
+          <div className="flex items-center justify-between">
+            <label className="label" htmlFor="password">Password</label>
+            <Link to="/forgot-password" className="mb-1 text-xs font-medium text-brand-700 hover:underline">Forgot password?</Link>
+          </div>
+          <div className="relative">
+            <input id="password" type={show ? 'text' : 'password'} className="input pr-10" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+            <button type="button" className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-slate-400" onClick={() => setShow(!show)} aria-label="Toggle password visibility">
+              {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          </div>
+        </div>
+        <button className="btn-primary w-full py-2.5" disabled={busy}>{busy && <Spinner className="h-4 w-4 text-white" />}Sign in</button>
+      </form>
+      <p className="mt-6 text-center text-sm text-slate-500">New farmer or buyer? <Link to="/register" className="font-medium text-brand-700 hover:underline">Create an account</Link></p>
+
+      <div className="mt-8 rounded-xl border border-dashed border-slate-300 p-4">
+        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Demo accounts (fictional data) · password Password@123</p>
+        <div className="mt-3 grid grid-cols-3 gap-2">
+          {DEMO.map(([r, e]) => (
+            <button key={e} type="button" className="btn-secondary btn-sm" onClick={() => { setEmail(e); setPassword('Password@123'); }}>{r}</button>
+          ))}
+        </div>
+      </div>
+    </AuthShell>
+  );
+}

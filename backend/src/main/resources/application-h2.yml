@@ -1,0 +1,10 @@
+# Quick-demo profile: in-memory H2 database, no MySQL needed.
+# Run with:  mvnw spring-boot:run -Dspring-boot.run.profiles=h2
+spring:
+  datasource:
+    url: jdbc:h2:mem:smart_agriculture;MODE=MySQL;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: create-drop

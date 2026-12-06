@@ -1,0 +1,102 @@
+# Smart Agriculture Management and Monitoring System
+
+Final-year Software Engineering project — an integrated web platform that helps farmers manage farms, fields,
+crops, irrigation, fertilizers/pesticides, pest & disease reports, harvests, sales and finances, with
+IoT soil-moisture monitoring, weather integration and AI-assisted crop disease detection.
+
+| Layer | Technology |
+|---|---|
+| Frontend | React 18 (Vite), Tailwind CSS, React Router, Axios, Recharts, lucide-react |
+| Backend | Java 21+, Spring Boot 3.5 (Web, Data JPA/Hibernate, Security, Validation), JWT, Maven |
+| Database | MySQL 8 (H2 in-memory profile for quick demos & tests) |
+| AI service | Python, FastAPI, Pillow/NumPy (+ optional TensorFlow/ONNX model) |
+| IoT | ESP32 + capacitive soil-moisture sensor (HTTP), Python device simulator |
+| Weather | Open-Meteo API (free, no API key) |
+
+```
+Smart_Agriculture/
+├── backend/      Spring Boot REST API  (com.smartagri: config, security, model, repository, dto, service, controller, exception)
+├── frontend/     React single-page application (pages, components, api, context, utils)
+├── ai-service/   FastAPI disease-detection micro-service (simulated mode + real-model support, training script)
+├── iot/          ESP32 firmware (.ino) + HTTP sensor simulator
+├── database/     MySQL schema script (28 tables)
+└── docs/         Blueprint/SRS, API reference, testing, team plan
+```
+
+## 1. Quick start (demo in ~3 minutes, no MySQL needed)
+
+Prerequisites: JDK 21+ (tested on JDK 25), Node.js 18+, Python 3.10+.
+
+```bash
+# Terminal 1 – backend with in-memory H2 + fictional demo data
+cd backend
+./mvnw spring-boot:run -Dspring-boot.run.profiles=h2        # Windows: mvnw.cmd ...
+
+# Terminal 2 – frontend
+cd frontend
+npm install
+npm run dev                                                   # http://localhost:5173
+
+# Terminal 3 – AI service (optional)
+cd ai-service
+py -m venv .venv && .venv\Scripts\activate                    # Linux/macOS: python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+python -m uvicorn main:app --port 8000
+```
+
+Open http://localhost:5173 and click one of the demo-account buttons (password **Password@123**):
+
+| Role | Email |
+|---|---|
+| Administrator | admin@smartagri.rw |
+| Farmer | farmer@smartagri.rw (second farmer: farmer2@smartagri.rw) |
+| Farm Manager | manager@smartagri.rw |
+| Farm Worker | worker@smartagri.rw |
+| Agricultural Officer | officer@smartagri.rw |
+| Buyer | buyer@smartagri.rw |
+
+All demo names, farms and figures are **fictional**.
+
+## 2. Running with MySQL (production-like)
+
+```bash
+mysql -u root -p < database/schema.sql          # optional – Hibernate can also create the tables
+```
+Set environment variables (never commit secrets):
+
+| Variable | Example | Purpose |
+|---|---|---|
+| `DB_URL` | `jdbc:mysql://localhost:3306/smart_agriculture?createDatabaseIfNotExist=true&serverTimezone=UTC` | JDBC URL |
+| `DB_USERNAME` / `DB_PASSWORD` | `root` / `***` | MySQL credentials |
+| `JWT_SECRET` | 32+ random characters | Token signing key (random per start if unset) |
+| `SEED_DEMO_DATA` | `true` / `false` | Load fictional demo data into an empty DB |
+| `AI_SERVICE_URL` | `http://localhost:8000` | AI micro-service |
+| `CORS_ORIGINS` | `http://localhost:5173` | Allowed frontend origin(s) |
+| `UPLOAD_DIR` | `uploads` | Protected image storage folder |
+
+PowerShell example:
+```powershell
+$env:DB_PASSWORD="your-mysql-password"; $env:JWT_SECRET="change-me-to-a-long-random-string-123456"
+cd backend; .\mvnw.cmd spring-boot:run
+```
+
+## 3. Tests
+```bash
+cd backend && ./mvnw test        # unit + integration tests (H2), see docs/TESTING.md
+cd frontend && npm run build     # compile check of the React app
+```
+
+## 4. Simulated vs real features (stated honestly)
+| Feature | Real | Simulated alternative |
+|---|---|---|
+| Weather | Live Open-Meteo API | – (internet required) |
+| Soil sensors | ESP32 posting to `/api/iot/readings` | “Simulate reading” button and `iot/sensor_simulator.py` (readings flagged `simulated`) |
+| AI disease detection | Trained CNN (`ai-service/train_model.py`, PlantVillage) | Colour-heuristic demo mode, every result flagged **SIMULATED** |
+| Password reset email | Token generated and validated | Token shown in demo mode / written to server log (no SMTP configured) |
+
+## 5. Documentation
+- [docs/BLUEPRINT.md](docs/BLUEPRINT.md) – project blueprint / proposal & SRS (sections 1–28, diagrams)
+- [docs/API.md](docs/API.md) – REST API reference
+- [docs/TESTING.md](docs/TESTING.md) – test strategy & test cases
+- [docs/TEAM_PLAN.md](docs/TEAM_PLAN.md) – WBS, timeline, Git workflow, risks
+- [ai-service/README.md](ai-service/README.md), [iot/README.md](iot/README.md)

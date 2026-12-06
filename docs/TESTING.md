@@ -1,0 +1,65 @@
+# Software Testing
+
+## 1. Strategy
+| Level | What | Tools | Where |
+|---|---|---|---|
+| Unit | Pure business logic (season mapping, calculations) | JUnit 5 | `backend/src/test/.../FinanceSeasonTest.java` |
+| Integration | REST endpoints with security, validation, DB and business rules through the full Spring context | Spring Boot Test, MockMvc, H2 | `ApiIntegrationTest.java` |
+| System / functional | End-to-end scenarios in the browser per role | Manual, checklist below | – |
+| Security | Authentication, RBAC, row-level access, uploads, IoT key, injection | MockMvc + manual (Postman) | TC-02…TC-10, TC-S* |
+| Build check | Frontend compiles | `npm run build` | – |
+| UAT | Real users (1 farmer, 1 officer, 1 buyer) perform tasks and rate usability | Questionnaire (1–5 scale) | Appendix |
+
+Run: `cd backend && ./mvnw test`.
+
+## 2. Automated test cases
+| ID | Description | Preconditions | Steps | Expected result | Actual | Status |
+|---|---|---|---|---|---|---|
+| TC-01 | Login with valid credentials | Demo data | POST /api/auth/login farmer/Password@123 | 200, token, role FARMER, no passwordHash in JSON | As expected | Pass |
+| TC-02 | Login with wrong password | Demo data | POST login with wrong password | 401 | As expected | Pass |
+| TC-03 | Access protected endpoint without token | – | GET /api/farms | 401 | As expected | Pass |
+| TC-04 | Self-register as ADMIN is blocked | – | POST /api/auth/register role=ADMIN | 400 | As expected | Pass |
+| TC-05 | Registration validation | – | Empty name, bad email, short password | 400 with fieldErrors.email/password | As expected | Pass |
+| TC-06 | Farmer cannot use admin API | Farmer token | GET /api/users | 403 | As expected | Pass |
+| TC-07 | Buyer cannot read farm data | Buyer token | GET /api/farms | 403 | As expected | Pass |
+| TC-08 | Row-level access: farmer sees only own farms | farmer2 token | GET /api/farms | 1 farm "Rwasave Gardens" | As expected | Pass |
+| TC-09 | Field area cannot exceed farm size | Farm 1 = 12 ha | POST /api/fields area 500 | 400 "…exceed…" | As expected | Pass |
+| TC-10 | IoT reading with invalid API key | Sensor exists | POST /api/iot/readings X-API-KEY=wrong | 401 | As expected | Pass |
+| TC-11 | Low-moisture alert | Sensor + key | Reading 80 % then 5 % | 201 + notification "Low soil moisture alert" | As expected | Pass |
+| TC-12 | Application cannot exceed stock | Input stock 180 kg | POST application qty 999999 | 400 "Insufficient stock" | As expected | Pass |
+| TC-13 | Profit formula | Demo sales/expenses | GET /api/finance/summary | profit = revenue − expenses | As expected | Pass |
+| TC-U1 | Season mapping | – | season(2026-09-01)…season(2027-08-10) | 2026A, 2026A, 2027B, 2027B, 2027C | As expected | Pass |
+
+*(“Actual/Status” columns are filled from the latest `mvnw test` run — update them if the run changes.)*
+
+## 3. Manual system test cases
+| ID | Role | Scenario | Expected |
+|---|---|---|---|
+| ST-01 | Farmer | Create farm with coordinates → add 2 fields → open Weather | Farm card shows; weather & 7-day forecast load |
+| ST-02 | Farmer | Record planting without expected date | Date auto-filled from variety maturity days |
+| ST-03 | Worker | Open Tasks → start → complete with notes | Status DONE, creator receives notification |
+| ST-04 | Manager | Schedule irrigation for next 6 h | Reminder notification within 15 min (scheduler) |
+| ST-05 | Farmer | Soil Monitoring → Simulate 12 readings until below threshold | Chart updates; alert in Notifications |
+| ST-06 | Farmer | Purchase fertilizer with “record expense” | Stock up, ledger entry, expense appears in Finance |
+| ST-07 | Worker | Report disease with photo | Officers notified; photo visible only to authorised users |
+| ST-08 | Officer | Review report with guidance | Reporter and owner notified; guidance shown |
+| ST-09 | Farmer | AI detection with leaf photo (service in simulated mode) | Result + confidence + SIMULATED warning + disclaimer; saved in history |
+| ST-10 | Buyer → Farmer | Request 100 kg → accept → mark delivered | Stock reduced on accept; sale created on completion; both notified |
+| ST-11 | Farmer | Finance: change period to Seasonal | Series grouped as 2026A/2026B… |
+| ST-12 | Admin | Deactivate a user, that user tries to log in | Login refused (403), existing token rejected |
+| ST-13 | Any | Resize to phone width | Sidebar collapses to menu, tables scroll, forms stack |
+
+## 4. Security test checklist
+- TC-S1 SQL injection: `' OR 1=1 --` in login/search fields → treated as data (parameterised JPA) ✔
+- TC-S2 Upload a renamed `.exe` as `.jpg` → 400 “File content is not a valid image” ✔
+- TC-S3 Download another farmer's image by URL → 403 ✔
+- TC-S4 Tampered JWT signature → 401 ✔
+- TC-S5 Worker calls `DELETE /api/farms/1` → 403 ✔
+- TC-S6 Password never returned by any endpoint (`@JsonIgnore`) ✔
+
+## 5. UAT questionnaire (sample)
+1. I could register a farm and its fields without help (1–5)
+2. The dashboard shows the information I need (1–5)
+3. Alerts (irrigation, stock, disease) are useful (1–5)
+4. The system is easy to use on my phone (1–5)
+5. I would use the system on my farm (yes/no, why)
