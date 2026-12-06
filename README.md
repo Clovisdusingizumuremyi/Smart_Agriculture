@@ -44,18 +44,23 @@ pip install -r requirements.txt
 python -m uvicorn main:app --port 8000
 ```
 
-Open http://localhost:5173 and click one of the demo-account buttons (password **Password@123**):
+Open http://localhost:5173 – the public **landing page** appears. Click **Sign In** and use a demo account (password **Password@123**):
 
-| Role | Email |
-|---|---|
-| Administrator | admin@smartagri.rw |
-| Farmer | farmer@smartagri.rw (second farmer: farmer2@smartagri.rw) |
-| Farm Manager | manager@smartagri.rw |
-| Farm Worker | worker@smartagri.rw |
-| Agricultural Officer | officer@smartagri.rw |
-| Buyer | buyer@smartagri.rw |
+| Role | Email | Lands on |
+|---|---|---|
+| Administrator | admin@smartagri.rw | `/admin/dashboard` |
+| Farmer (Premium plan) | farmer@smartagri.rw | `/farmer/dashboard` |
+| Farmer (Free plan) | farmer2@smartagri.rw | `/farmer/dashboard` |
+| Buyer | buyer@smartagri.rw (also buyer2@smartagri.rw) | `/buyer/dashboard` |
 
 All demo names, farms and figures are **fictional**.
+
+### Roles (v2)
+The platform has exactly **three roles**: **ADMIN**, **FARMER** and **BUYER**.
+- Public registration (`/register`) creates **Farmer** or **Buyer** accounts only. Admin accounts are created by an existing admin, or once at first start through `ADMIN_EMAIL` / `ADMIN_PASSWORD` (≥ 12 characters) when no admin exists.
+- Farm workers and managers are recorded by the farmer as **farm staff** (name, phone, position) and assigned tasks; they don't need accounts.
+- The former Agricultural Officer role is replaced by the **Advisory** module (admin publishes guides) and admin review of disease reports.
+- Upgrading an existing v1 database: back it up, then start the new backend (automatic `LegacyRoleMigration`) or run `database/migrations/V2__three_roles.sql`. Users with retired roles are **kept**, converted to deactivated Farmer accounts and flagged with their old role.
 
 ## 2. Running with MySQL (production-like)
 
@@ -73,6 +78,7 @@ Set environment variables (never commit secrets):
 | `AI_SERVICE_URL` | `http://localhost:8000` | AI micro-service |
 | `CORS_ORIGINS` | `http://localhost:5173` | Allowed frontend origin(s) |
 | `UPLOAD_DIR` | `uploads` | Protected image storage folder |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` / `ADMIN_NAME` | – | Creates the first administrator if none exists (production setup) |
 
 PowerShell example:
 ```powershell
@@ -93,6 +99,7 @@ cd frontend && npm run build     # compile check of the React app
 | Soil sensors | ESP32 posting to `/api/iot/readings` | “Simulate reading” button and `iot/sensor_simulator.py` (readings flagged `simulated`) |
 | AI disease detection | Trained CNN (`ai-service/train_model.py`, PlantVillage) | Colour-heuristic demo mode, every result flagged **SIMULATED** |
 | Password reset email | Token generated and validated | Token shown in demo mode / written to server log (no SMTP configured) |
+| Payments (orders, Premium) | Payment records, order/payment status, commission | **Simulated provider** (`SIMULATED`, refs `SIM-…`), labelled “Test mode” in the UI; cash on delivery recorded by the farmer |
 
 ## 5. Documentation
 - [docs/BLUEPRINT.md](docs/BLUEPRINT.md) – project blueprint / proposal & SRS (sections 1–28, diagrams)

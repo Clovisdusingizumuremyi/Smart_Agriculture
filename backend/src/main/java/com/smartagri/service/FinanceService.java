@@ -91,11 +91,15 @@ public class FinanceService {
                 .filter(s -> !s.getSaleDate().isBefore(start) && !s.getSaleDate().isAfter(end))
                 .toList();
 
-        BigDecimal totalExpenses = ex.stream().map(Expense::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+        // Marketplace commissions are a cost for the farmer (computed from sales, not stored as expenses)
+        BigDecimal commissions = sl.stream().map(s -> s.getCommissionAmount() == null ? BigDecimal.ZERO : s.getCommissionAmount())
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal totalExpenses = ex.stream().map(Expense::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add).add(commissions);
         BigDecimal totalRevenue = sl.stream().map(Sale::getTotalAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
 
         Map<String, BigDecimal> byCategory = new TreeMap<>();
         ex.forEach(e -> byCategory.merge(e.getCategory().name(), e.getAmount(), BigDecimal::add));
+        if (commissions.signum() > 0) byCategory.merge("MARKETPLACE_FEE", commissions, BigDecimal::add);
 
         Function<LocalDate, String> key = switch (groupBy == null ? "month" : groupBy) {
             case "day" -> LocalDate::toString;
@@ -110,6 +114,7 @@ public class FinanceService {
         for (Sale s : sl) {
             BigDecimal[] v = series.computeIfAbsent(key.apply(s.getSaleDate()), k -> zero());
             v[1] = v[1].add(s.getTotalAmount());
+            if (s.getCommissionAmount() != null) v[0] = v[0].add(s.getCommissionAmount());
         }
 
         Map<String, Object> m = new LinkedHashMap<>();
@@ -118,6 +123,7 @@ public class FinanceService {
         m.put("totalExpenses", totalExpenses);
         m.put("totalRevenue", totalRevenue);
         m.put("profit", totalRevenue.subtract(totalExpenses));
+        m.put("marketplaceCommissions", commissions);
         m.put("expensesByCategory", byCategory.entrySet().stream().map(e -> Map.of("category", e.getKey(), "amount", e.getValue())).toList());
         m.put("series", series.entrySet().stream().map(e -> Map.of(
                 "period", e.getKey(), "expenses", e.getValue()[0], "revenue", e.getValue()[1],

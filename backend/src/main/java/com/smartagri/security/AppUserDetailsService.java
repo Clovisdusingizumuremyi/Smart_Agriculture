@@ -14,7 +14,10 @@ public class AppUserDetailsService implements UserDetailsService {
 
     @Override
     public UserDetails loadUserByUsername(String email) {
-        return users.findByEmailIgnoreCase(email)
+        String id = email == null ? "" : email.trim();
+        // Sign in with e-mail or with the registered phone number
+        return users.findByEmailIgnoreCase(id)
+                .or(() -> id.contains("@") ? java.util.Optional.empty() : users.findFirstByPhone(id))
                 .map(UserPrincipal::new)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
     }

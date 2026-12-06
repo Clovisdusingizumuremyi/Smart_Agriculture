@@ -4,7 +4,8 @@ package com.smartagri.model;
 public final class Enums {
     private Enums() {}
 
-    public enum Role { ADMIN, FARMER, FARM_MANAGER, FARM_WORKER, AGRI_OFFICER, BUYER }
+    /** Platform roles. Former roles FARM_MANAGER, FARM_WORKER and AGRI_OFFICER were retired (see LegacyRoleMigration). */
+    public enum Role { ADMIN, FARMER, BUYER }
     public enum GrowthStage { GERMINATION, SEEDLING, VEGETATIVE, FLOWERING, FRUITING, MATURITY, HARVESTED }
     public enum CropCondition { EXCELLENT, GOOD, FAIR, POOR, CRITICAL }
     public enum PlantingStatus { ACTIVE, HARVESTED, FAILED }
@@ -18,5 +19,12 @@ public final class Enums {
     public enum ExpenseCategory { SEEDS, FERTILIZER, PESTICIDE, LABOR, IRRIGATION, TRANSPORT, EQUIPMENT, OTHER }
     public enum TaskStatus { TODO, IN_PROGRESS, DONE, CANCELLED }
     public enum TaskPriority { LOW, MEDIUM, HIGH }
+    public enum Plan { FREE, PREMIUM }
+    public enum SubscriptionStatus { ACTIVE, CANCELLED, EXPIRED }
+    public enum PaymentType { SUBSCRIPTION, ORDER }
+    public enum PaymentMethod { MOBILE_MONEY, CARD, CASH_ON_DELIVERY }
+    public enum PaymentStatus { PENDING, SUCCESSFUL, FAILED }
+    public enum OrderPaymentStatus { UNPAID, PAID, REFUNDED }
+    public enum AdvisoryCategory { CROP_MANAGEMENT, FERTILIZER, PEST_DISEASE, IRRIGATION, SEASONAL_TIPS, MARKET, GENERAL }
     public enum NotificationType { IRRIGATION, WEATHER, STOCK, DISEASE, HARVEST, TASK, ORDER, SENSOR, SYSTEM }
 }

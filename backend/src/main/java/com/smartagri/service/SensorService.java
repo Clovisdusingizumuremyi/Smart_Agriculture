@@ -26,10 +26,12 @@ public class SensorService {
     private final FieldRepository fields;
     private final AccessService access;
     private final NotificationService notifications;
+    private final SubscriptionService plans;
     private final SecureRandom random = new SecureRandom();
 
     public SensorService(SensorRepository sensors, SoilReadingRepository readings, FieldRepository fields,
-                         AccessService access, NotificationService notifications) {
+                         AccessService access, NotificationService notifications, SubscriptionService plans) {
+        this.plans = plans;
         this.sensors = sensors;
         this.readings = readings;
         this.fields = fields;
@@ -47,6 +49,7 @@ public class SensorService {
     public Sensor create(SensorRequest req) {
         Field f = fields.findById(req.fieldId()).orElseThrow(() -> ApiException.notFound("Field"));
         access.requireManage(f);
+        plans.checkSensorLimit(f.getFarm().getOwner());
         if (sensors.existsByDeviceId(req.deviceId())) throw ApiException.conflict("Device ID already registered");
         Sensor s = new Sensor();
         s.setField(f);
@@ -153,9 +156,6 @@ public class SensorService {
             String msg = String.format("Soil moisture on %s / %s dropped to %.1f%% (threshold %.0f%%). Irrigation is recommended.",
                     f.getFarm().getName(), f.getName(), moisture, threshold);
             notifications.notify(f.getFarm().getOwner(), NotificationType.IRRIGATION, "Low soil moisture alert", msg, "/soil");
-            if (f.getFarm().getManager() != null) {
-                notifications.notify(f.getFarm().getManager(), NotificationType.IRRIGATION, "Low soil moisture alert", msg, "/soil");
-            }
         }
         return r;
     }

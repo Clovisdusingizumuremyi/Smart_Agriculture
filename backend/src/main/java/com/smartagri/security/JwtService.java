@@ -37,14 +37,18 @@ public class JwtService {
         this.expirationMs = expirationMinutes * 60_000;
     }
 
-    public String generate(User user) {
+    public String generate(User user) { return generate(user, false); }
+
+    /** "Remember me" issues a 30-day token instead of the normal session length. */
+    public String generate(User user, boolean rememberMe) {
         Date now = new Date();
+        long ttl = rememberMe ? 30L * 24 * 60 * 60_000 : expirationMs;
         return Jwts.builder()
                 .subject(user.getEmail())
                 .claim("uid", user.getId())
                 .claim("role", user.getRole().name())
                 .issuedAt(now)
-                .expiration(new Date(now.getTime() + expirationMs))
+                .expiration(new Date(now.getTime() + ttl))
                 .signWith(key)
                 .compact();
     }

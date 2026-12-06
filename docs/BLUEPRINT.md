@@ -3,6 +3,8 @@
 
 > Final-year Software Engineering project · Team of 3 · Version 1.0
 > This document reflects the system **as implemented** in this repository. Simulated components are marked explicitly.
+>
+> **Version 2 update – three roles.** The platform now has exactly three roles: **ADMIN, FARMER, BUYER**. Farm managers and workers are recorded by the farmer as farm staff (no accounts) and receive tasks; the agricultural officer role is replaced by the admin-managed **Advisory** module and admin review of disease reports. New in v2: public landing page, role areas `/admin`, `/farmer`, `/buyer`, shopping cart with multi-item orders, marketplace commission, freemium farmer subscriptions, payment records (simulated provider), platform settings and account suspension. Where sections below mention the old roles, read them with this mapping. Details: API.md (v2 section), TESTING.md §6, USER_MANUAL.md.
 
 ---
 

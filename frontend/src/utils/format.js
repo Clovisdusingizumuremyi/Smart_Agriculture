@@ -28,7 +28,10 @@ export const nowLocal = () => {
   return d.toISOString().slice(0, 16);
 };
 
-export const ROLES = ['ADMIN', 'FARMER', 'FARM_MANAGER', 'FARM_WORKER', 'AGRI_OFFICER', 'BUYER'];
+export const ROLES = ['ADMIN', 'FARMER', 'BUYER'];
+export const ORDER_STATUS = ['PENDING', 'ACCEPTED', 'REJECTED', 'COMPLETED', 'CANCELLED'];
+export const PAYMENT_METHODS = ['MOBILE_MONEY', 'CARD', 'CASH_ON_DELIVERY'];
+export const ADVISORY_CATEGORIES = ['CROP_MANAGEMENT', 'FERTILIZER', 'PEST_DISEASE', 'IRRIGATION', 'SEASONAL_TIPS', 'MARKET', 'GENERAL'];
 
 export const enumOptions = (values) => values.map((v) => ({ value: v, label: label(v) }));
 

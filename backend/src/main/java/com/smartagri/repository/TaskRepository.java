@@ -10,6 +10,6 @@ import java.util.*;
 
 public interface TaskRepository extends JpaRepository<Task, Long> {
     List<Task> findByFarmIdInOrderByCreatedAtDesc(Collection<Long> farmIds);
-    List<Task> findByAssignedToIdOrderByCreatedAtDesc(Long userId);
+    long countByFarmIdInAndStatusIn(Collection<Long> farmIds, Collection<Enums.TaskStatus> statuses);
     List<Task> findAllByOrderByCreatedAtDesc();
 }

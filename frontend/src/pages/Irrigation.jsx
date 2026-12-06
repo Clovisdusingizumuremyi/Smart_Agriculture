@@ -11,8 +11,8 @@ import { SCHEDULE_STATUS, dateTime, enumOptions, money, nowLocal, num } from '..
 
 export default function Irrigation() {
   const { hasRole } = useAuth();
-  const canPlan = hasRole('ADMIN', 'FARMER', 'FARM_MANAGER');
-  const canRecord = canPlan || hasRole('FARM_WORKER');
+  const canPlan = hasRole('ADMIN', 'FARMER');
+  const canRecord = canPlan;
   const [tab, setTab] = useState('schedules');
   const summary = useApi('/irrigation/summary');
   const schedules = useApi('/irrigation/schedules', { initial: [] });

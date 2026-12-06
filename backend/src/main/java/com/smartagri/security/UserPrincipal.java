@@ -22,4 +22,5 @@ public class UserPrincipal implements UserDetails {
     @Override public String getPassword() { return user.getPasswordHash(); }
     @Override public String getUsername() { return user.getEmail(); }
     @Override public boolean isEnabled() { return user.isActive(); }
+    @Override public boolean isAccountNonLocked() { return !user.isSuspended(); }
 }

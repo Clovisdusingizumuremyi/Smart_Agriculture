@@ -22,22 +22,23 @@ export function AuthProvider({ children }) {
 
   useEffect(() => { loadMe(); }, [loadMe]);
 
-  const login = async (email, password) => {
-    const { data } = await api.post('/auth/login', { email, password });
-    storage.set(data.token);
+  const login = async (email, password, rememberMe = false) => {
+    const { data } = await api.post('/auth/login', { email, password, rememberMe });
+    storage.set(data.token, rememberMe);
     setUser(data.user);
     return data.user;
   };
 
   const register = async (payload) => {
     const { data } = await api.post('/auth/register', payload);
-    storage.set(data.token);
+    storage.set(data.token, false);
     setUser(data.user);
     return data.user;
   };
 
   const logout = () => {
     storage.clear();
+    try { sessionStorage.removeItem('smartagri_cart'); } catch { /* ignore */ }
     setUser(null);
   };
 

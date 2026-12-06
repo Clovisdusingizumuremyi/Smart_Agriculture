@@ -71,6 +71,26 @@ public class UserService {
     }
 
     @Transactional
+    public User suspend(Long id, String reason) {
+        if (Objects.equals(id, access.currentUser().getId())) throw ApiException.badRequest("You cannot suspend your own account");
+        User u = get(id);
+        if (u.getRole() == Role.ADMIN) throw ApiException.badRequest("Administrator accounts cannot be suspended");
+        u.setSuspended(true);
+        u.setSuspensionReason(reason);
+        audit.log("USER_SUSPENDED", "User", id, u.getEmail() + ": " + reason);
+        return u;
+    }
+
+    @Transactional
+    public User reinstate(Long id) {
+        User u = get(id);
+        u.setSuspended(false);
+        u.setSuspensionReason(null);
+        audit.log("USER_REINSTATED", "User", id, u.getEmail());
+        return u;
+    }
+
+    @Transactional
     public void delete(Long id) {
         if (Objects.equals(id, access.currentUser().getId())) throw ApiException.badRequest("You cannot delete your own account");
         User u = get(id);

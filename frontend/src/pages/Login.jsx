@@ -1,20 +1,22 @@
 import { useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { errorMessage } from '../api/client';
 import { ErrorAlert, InfoAlert, Spinner } from '../components/ui';
 import AuthShell from './AuthShell';
+import { homeFor } from '../utils/paths';
 
 const DEMO = [
-  ['Admin', 'admin@smartagri.rw'], ['Farmer', 'farmer@smartagri.rw'], ['Manager', 'manager@smartagri.rw'],
-  ['Worker', 'worker@smartagri.rw'], ['Officer', 'officer@smartagri.rw'], ['Buyer', 'buyer@smartagri.rw'],
+  ['Admin', 'admin@smartagri.rw'], ['Farmer (Premium)', 'farmer@smartagri.rw'], ['Farmer (Free)', 'farmer2@smartagri.rw'], ['Buyer', 'buyer@smartagri.rw'],
 ];
 
 export default function Login() {
   const { login } = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
+  const location = useLocation();
+  const [remember, setRemember] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [show, setShow] = useState(false);
@@ -23,12 +25,14 @@ export default function Login() {
 
   const submit = async (e) => {
     e.preventDefault();
-    if (!email || !password) { setError('Enter your email and password'); return; }
+    if (!email || !password) { setError('Enter your email (or phone) and password'); return; }
     setBusy(true);
     setError('');
     try {
-      await login(email.trim(), password);
-      navigate('/');
+      const u = await login(email.trim(), password, remember);
+      // go back to the page the user tried to open, if it belongs to their role; otherwise to their dashboard
+      const from = location.state?.from;
+      navigate(from && from.startsWith(`/${u.role.toLowerCase()}/`) ? from : homeFor(u.role), { replace: true });
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -42,8 +46,8 @@ export default function Login() {
       <ErrorAlert message={error} />
       <form onSubmit={submit} className="space-y-4" noValidate>
         <div>
-          <label className="label" htmlFor="email">Email address</label>
-          <input id="email" type="email" className="input" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
+          <label className="label" htmlFor="email">Email or phone number</label>
+          <input id="email" type="text" className="input" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com or 07XXXXXXXX" />
         </div>
         <div>
           <div className="flex items-center justify-between">
@@ -57,13 +61,18 @@ export default function Login() {
             </button>
           </div>
         </div>
-        <button className="btn-primary w-full py-2.5" disabled={busy}>{busy && <Spinner className="h-4 w-4 text-white" />}Sign in</button>
+        <label className="flex items-center gap-2 text-sm text-slate-600">
+          <input type="checkbox" className="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+          Remember me <span className="text-xs text-slate-400">(stay signed in for 30 days on this device)</span>
+        </label>
+        <button className="btn-primary w-full py-2.5" disabled={busy}>{busy && <Spinner className="h-4 w-4 text-white" />}Login</button>
       </form>
-      <p className="mt-6 text-center text-sm text-slate-500">New farmer or buyer? <Link to="/register" className="font-medium text-brand-700 hover:underline">Create an account</Link></p>
+      <p className="mt-6 text-center text-sm text-slate-500">Don't have an account? <Link to="/register" className="font-medium text-brand-700 hover:underline">Create an account</Link></p>
+      <p className="mt-2 text-center text-sm"><Link to="/" className="text-slate-500 hover:text-slate-700">← Back to home</Link></p>
 
       <div className="mt-8 rounded-xl border border-dashed border-slate-300 p-4">
         <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Demo accounts (fictional data) · password Password@123</p>
-        <div className="mt-3 grid grid-cols-3 gap-2">
+        <div className="mt-3 grid grid-cols-2 gap-2">
           {DEMO.map(([r, e]) => (
             <button key={e} type="button" className="btn-secondary btn-sm" onClick={() => { setEmail(e); setPassword('Password@123'); }}>{r}</button>
           ))}

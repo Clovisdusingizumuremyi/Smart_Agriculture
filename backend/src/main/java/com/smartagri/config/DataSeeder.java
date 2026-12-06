@@ -20,6 +20,7 @@ import java.util.Random;
  * Loads FICTIONAL demonstration data on first start (only when the users table is empty
  * and SEED_DEMO_DATA=true). All names, farms and figures are invented for demonstration.
  * Demo password for every account: Password@123  (change or disable seeding in production).
+ * Roles: ADMIN, FARMER (farmer = Premium, farmer2 = Free plan), BUYER.
  */
 @Component
 public class DataSeeder implements CommandLineRunner {
@@ -46,7 +47,10 @@ public class DataSeeder implements CommandLineRunner {
     private final DiseaseReportRepository diseases;
     private final HarvestRecordRepository harvests;
     private final ProductRepository products;
-    private final PurchaseOrderRepository orders;
+    private final MarketOrderRepository orders;
+    private final SubscriptionRepository subscriptions;
+    private final PaymentRepository payments;
+    private final AdvisoryArticleRepository advisory;
     private final SaleRepository sales;
     private final ExpenseRepository expenses;
     private final TaskRepository tasks;
@@ -58,7 +62,8 @@ public class DataSeeder implements CommandLineRunner {
                       IrrigationScheduleRepository schedules, IrrigationRecordRepository irrigationRecords, SensorRepository sensors,
                       SoilReadingRepository readings, AgroInputRepository inputs, InventoryRecordRepository inventory,
                       InputApplicationRepository applications, DiseaseReportRepository diseases, HarvestRecordRepository harvests,
-                      ProductRepository products, PurchaseOrderRepository orders, SaleRepository sales, ExpenseRepository expenses,
+                      ProductRepository products, MarketOrderRepository orders, SubscriptionRepository subscriptions,
+                      PaymentRepository payments, AdvisoryArticleRepository advisory, SaleRepository sales, ExpenseRepository expenses,
                       TaskRepository tasks, NotificationRepository notifications) {
         this.enabled = enabled;
         this.encoder = encoder;
@@ -81,6 +86,9 @@ public class DataSeeder implements CommandLineRunner {
         this.harvests = harvests;
         this.products = products;
         this.orders = orders;
+        this.subscriptions = subscriptions;
+        this.payments = payments;
+        this.advisory = advisory;
         this.sales = sales;
         this.expenses = expenses;
         this.tasks = tasks;
@@ -98,10 +106,9 @@ public class DataSeeder implements CommandLineRunner {
         User admin = user("System Administrator", "admin@smartagri.rw", Role.ADMIN, "Kigali", hash);
         User farmer = user("Jean Habimana", "farmer@smartagri.rw", Role.FARMER, "Musanze", hash);
         User farmer2 = user("Alice Uwase", "farmer2@smartagri.rw", Role.FARMER, "Huye", hash);
-        User manager = user("Eric Niyonzima", "manager@smartagri.rw", Role.FARM_MANAGER, "Musanze", hash);
-        User worker = user("Claude Mugisha", "worker@smartagri.rw", Role.FARM_WORKER, "Musanze", hash);
-        User officer = user("Dr. Grace Mukamana", "officer@smartagri.rw", Role.AGRI_OFFICER, "Musanze", hash);
         User buyer = user("Kigali Fresh Foods Ltd", "buyer@smartagri.rw", Role.BUYER, "Kigali", hash);
+        User buyer2 = user("Huye Hotel & Restaurant", "buyer2@smartagri.rw", Role.BUYER, "Huye", hash);
+
 
         // ----- Crop catalogue -----
         Crop maize = crop("Maize", "Cereal", 120, "Staple cereal crop");
@@ -117,7 +124,7 @@ public class DataSeeder implements CommandLineRunner {
         CropVariety roma = variety(tomato, "Roma VF", 95);
 
         // ----- Farms & fields -----
-        Farm green = farm(farmer, manager, "Green Valley Farm", "Kinigi, Musanze", "Musanze", -1.4998, 29.6347, "12.00");
+        Farm green = farm(farmer, "Eric Niyonzima", "Green Valley Farm", "Kinigi, Musanze", "Musanze", -1.4998, 29.6347, "12.00");
         Farm hill = farm(farmer, null, "Hillside Plot", "Busogo, Musanze", "Musanze", -1.5560, 29.5540, "4.50");
         Farm huye = farm(farmer2, null, "Rwasave Gardens", "Rwasave, Huye", "Huye", -2.5967, 29.7394, "6.00");
         Field f1 = field(green, "North Block", "4.00", "Volcanic loam", "Drip", 35.0);
@@ -126,13 +133,9 @@ public class DataSeeder implements CommandLineRunner {
         Field f4 = field(hill, "Terrace A", "2.50", "Clay loam", "Rain-fed", 25.0);
         Field f5 = field(huye, "Valley Plot", "3.00", "Alluvial", "Furrow", 30.0);
 
-        FarmWorker fw = new FarmWorker();
-        fw.setFarm(green);
-        fw.setWorker(worker);
-        fw.setPosition("Field hand");
-        fw.setDailyWage(new BigDecimal("2500"));
-        fw.setStartDate(today.minusMonths(8));
-        farmWorkers.save(fw);
+        FarmWorker claude = staff(green, "Claude Mugisha", "+250788100201", "Field hand", "2500", today.minusMonths(8));
+        FarmWorker diane = staff(green, "Diane Ingabire", "+250788100202", "Irrigation assistant", "3000", today.minusMonths(5));
+        staff(green, "Eric Niyonzima", "+250788100203", "Farm supervisor", "5000", today.minusMonths(12));
 
         // ----- Plantings -----
         PlantingRecord pMaize = planting(f1, maize, zm607, "2026A", today.minusDays(85), "4.00", "100", "18000", GrowthStage.FLOWERING);
@@ -145,14 +148,14 @@ public class DataSeeder implements CommandLineRunner {
         pPotatoOld.setStatus(PlantingStatus.HARVESTED);
         planting(f5, maize, zm607, "2026A", today.minusDays(70), "3.00", "75", "12000", GrowthStage.VEGETATIVE);
 
-        growthRec(pMaize, today.minusDays(60), GrowthStage.SEEDLING, CropCondition.GOOD, "25", worker);
-        growthRec(pMaize, today.minusDays(30), GrowthStage.VEGETATIVE, CropCondition.GOOD, "120", worker);
-        growthRec(pMaize, today.minusDays(5), GrowthStage.FLOWERING, CropCondition.FAIR, "210", manager);
+        growthRec(pMaize, today.minusDays(60), GrowthStage.SEEDLING, CropCondition.GOOD, "25", farmer);
+        growthRec(pMaize, today.minusDays(30), GrowthStage.VEGETATIVE, CropCondition.GOOD, "120", farmer);
+        growthRec(pMaize, today.minusDays(5), GrowthStage.FLOWERING, CropCondition.FAIR, "210", farmer);
         pTomato.setCondition(CropCondition.FAIR);
 
         // ----- Harvests from the previous season -----
-        HarvestRecord hBeans = harvest(pBeansOld, today.minusDays(170), "5400", "A", manager);
-        HarvestRecord hPotato = harvest(pPotatoOld, today.minusDays(140), "88000", "B", manager);
+        HarvestRecord hBeans = harvest(pBeansOld, today.minusDays(170), "5400", "A", farmer);
+        HarvestRecord hPotato = harvest(pPotatoOld, today.minusDays(140), "88000", "B", farmer);
 
         // ----- Irrigation -----
         schedule(f1, LocalDateTime.now().plusHours(6), 60, "8000", ScheduleStatus.PENDING);
@@ -167,7 +170,7 @@ public class DataSeeder implements CommandLineRunner {
             r.setDurationMinutes(f == f3 ? 30 : 75);
             r.setWaterUsedLiters(new BigDecimal(f == f3 ? 1100 + i * 20 : 9000 + i * 350));
             r.setMethod(f.getIrrigationMethod());
-            r.setRecordedBy(i % 2 == 0 ? worker : manager);
+            r.setRecordedBy(farmer);
             irrigationRecords.save(r);
         }
 
@@ -183,15 +186,15 @@ public class DataSeeder implements CommandLineRunner {
         AgroInput urea = input(farmer, InputType.FERTILIZER, "Urea 46%", "Yara", "kg", "40", "50", "800");
         AgroInput mancozeb = input(farmer, InputType.PESTICIDE, "Mancozeb 80WP", "Dithane", "kg", "12", "5", "7000");
         input(farmer, InputType.PESTICIDE, "Cypermethrin 5EC", "Cyperkill", "litre", "3", "2", "9500");
-        application(npk, f1, pMaize, today.minusDays(80), "200", "Basal application", worker);
-        application(urea, f1, pMaize, today.minusDays(40), "100", "Top dressing", worker);
-        application(mancozeb, f2, pPotato, today.minusDays(30), "6", "Preventive spray - late blight", manager);
+        application(npk, f1, pMaize, today.minusDays(80), "200", "Basal application", farmer);
+        application(urea, f1, pMaize, today.minusDays(40), "100", "Top dressing", farmer);
+        application(mancozeb, f2, pPotato, today.minusDays(30), "6", "Preventive spray - late blight", farmer);
 
         // ----- Disease reports -----
         DiseaseReport d1 = new DiseaseReport();
         d1.setField(f2);
         d1.setPlanting(pPotato);
-        d1.setReportedBy(worker);
+        d1.setReportedBy(farmer);
         d1.setType(ReportType.DISEASE);
         d1.setTitle("Dark lesions on potato leaves");
         d1.setSymptoms("Brown-black water-soaked lesions on lower leaves with pale green halo; white growth under leaves after rain.");
@@ -201,13 +204,13 @@ public class DataSeeder implements CommandLineRunner {
         d1.setStatus(ReportStatus.UNDER_REVIEW);
         d1.setOfficerGuidance("Symptoms are consistent with late blight. Remove heavily affected plants, avoid overhead irrigation, "
                 + "and consult the extension office for an approved fungicide programme. Re-inspect in 5 days.");
-        d1.setReviewedBy(officer);
+        d1.setReviewedBy(admin);
         d1.setReviewedAt(LocalDateTime.now().minusDays(1));
         diseases.save(d1);
         DiseaseReport d2 = new DiseaseReport();
         d2.setField(f1);
         d2.setPlanting(pMaize);
-        d2.setReportedBy(manager);
+        d2.setReportedBy(farmer);
         d2.setType(ReportType.PEST);
         d2.setTitle("Fall armyworm damage suspected");
         d2.setSymptoms("Ragged holes in maize leaves and sawdust-like frass in the whorl on several plants.");
@@ -220,15 +223,66 @@ public class DataSeeder implements CommandLineRunner {
         Product prodPotato = product(farmer, hPotato, "Irish Potatoes (Kinigi)", "Tuber", "kg", "12000", "450", "Musanze");
         product(farmer, hBeans, "Dry Beans (RWR 2245)", "Legume", "kg", "900", "1100", "Musanze");
         product(farmer2, null, "Fresh Tomatoes", "Vegetable", "kg", "600", "700", "Huye");
-        PurchaseOrder o = new PurchaseOrder();
+        MarketOrder o = new MarketOrder();
         o.setBuyer(buyer);
-        o.setProduct(prodPotato);
-        o.setQuantity(new BigDecimal("2000"));
-        o.setUnitPrice(prodPotato.getPricePerUnit());
-        o.setTotalAmount(prodPotato.getPricePerUnit().multiply(o.getQuantity()));
-        o.setBuyerMessage("Weekly supply for our Kigali outlets. Can you deliver on Friday?");
+        o.setFarmer(farmer);
+        o.setPaymentMethod(PaymentMethod.MOBILE_MONEY);
         o.setDeliveryAddress("KN 5 Rd, Kigali");
+        o.setBuyerPhone(buyer.getPhone());
+        o.setBuyerMessage("Weekly supply for our Kigali outlets. Can you deliver on Friday?");
+        OrderItem it = new OrderItem();
+        it.setOrder(o);
+        it.setProduct(prodPotato);
+        it.setProductName(prodPotato.getName());
+        it.setUnit(prodPotato.getUnit());
+        it.setQuantity(new BigDecimal("2000"));
+        it.setUnitPrice(prodPotato.getPricePerUnit());
+        it.setSubtotal(prodPotato.getPricePerUnit().multiply(it.getQuantity()));
+        o.getItems().add(it);
+        o.setTotalAmount(it.getSubtotal());
+        o.setCommissionRate(new BigDecimal("5"));
+        o.setCommissionAmount(it.getSubtotal().multiply(new BigDecimal("0.05")));
+        o.setFarmerPayout(o.getTotalAmount().subtract(o.getCommissionAmount()));
         orders.save(o);
+
+        // ----- Business model: farmer 1 is on Premium (test payment), farmer 2 on the Free plan -----
+        Payment pay = new Payment();
+        pay.setPayer(farmer);
+        pay.setType(PaymentType.SUBSCRIPTION);
+        pay.setAmount(new BigDecimal("15000"));
+        pay.setMethod(PaymentMethod.MOBILE_MONEY);
+        pay.setStatus(PaymentStatus.SUCCESSFUL);
+        pay.setProvider("SIMULATED");
+        pay.setSimulated(true);
+        pay.setTransactionRef("SIM-DEMO000001");
+        pay.setPaidAt(LocalDateTime.now().minusDays(20));
+        pay.setDescription("Premium subscription, 3 month(s) (demo data)");
+        payments.save(pay);
+        Subscription sub = new Subscription();
+        sub.setFarmer(farmer);
+        sub.setStartDate(today.minusDays(20));
+        sub.setEndDate(today.minusDays(20).plusMonths(3).minusDays(1));
+        sub.setAmount(pay.getAmount());
+        sub.setPaymentId(pay.getId());
+        subscriptions.save(sub);
+        pay.setReferenceId(sub.getId());
+
+        // ----- Agricultural advisory content (general guidance, not prescriptions) -----
+        article(admin, AdvisoryCategory.SEASONAL_TIPS, null, "Preparing for Season A planting",
+                "Plan land preparation, seed and inputs before the September rains.",
+                "1. Clear and till fields 2-3 weeks before the expected onset of rains.\n2. Buy certified seed from registered agro-dealers.\n3. Test soil (pH and nutrients) to plan fertilizer needs.\n4. Repair terraces and drainage channels on slopes.\n5. Plan planting dates using the 7-day forecast on the Weather page.");
+        article(admin, AdvisoryCategory.PEST_DISEASE, "Maize", "Recognising fall armyworm early",
+                "Scout maize twice a week: look for window-pane feeding and frass in the whorl.",
+                "Fall armyworm larvae feed inside the maize whorl. Early signs are small transparent 'window panes' on young leaves, later ragged holes and sawdust-like frass.\n\nWhat to do:\n- Scout 20 plants in a W pattern across the field twice a week.\n- Record the percentage of damaged plants in a disease/pest report.\n- Hand-pick egg masses and larvae on small plots.\n- Contact your local extension office before using any pesticide; follow label instructions and safety rules.");
+        article(admin, AdvisoryCategory.PEST_DISEASE, "Irish Potato", "Late blight: prevention in wet weather",
+                "Late blight spreads quickly in cool, humid weather. Prevention is key.",
+                "- Use healthy seed tubers and resistant varieties where available.\n- Avoid overhead irrigation; keep foliage dry.\n- Remove and destroy infected plants.\n- Watch the weather page: several cool wet days increase risk.\n- Ask an agronomist for an approved spray programme for your area.");
+        article(admin, AdvisoryCategory.FERTILIZER, null, "Using fertilizer efficiently",
+                "Apply the right product, at the right rate, time and place.",
+                "- Base fertilizer decisions on a soil test.\n- Apply basal fertilizer at planting, placed near (not touching) the seed.\n- Split nitrogen top-dressing to reduce losses.\n- Avoid applying before heavy rain (check the forecast).\n- Record every application in the Fertilizers & Pesticides page to track costs and stock.");
+        article(admin, AdvisoryCategory.IRRIGATION, null, "Irrigating with soil-moisture data",
+                "Irrigate when soil moisture drops below the field threshold, not by habit.",
+                "Set a moisture threshold for each field (e.g. 30% for most vegetables). The system alerts you when a sensor reading falls below it. Irrigate early in the morning or evening, and record each irrigation so water use can be compared between fields.");
 
         // ----- Sales & expenses spread over the last months (for the finance charts) -----
         String[][] saleData = {
@@ -270,19 +324,19 @@ public class DataSeeder implements CommandLineRunner {
         }
 
         // ----- Tasks -----
-        task(green, f1, worker, manager, "Scout North Block for armyworm", "Check 20 plants per row, record damage.", today.plusDays(1), TaskPriority.HIGH, TaskStatus.TODO);
-        task(green, f2, worker, manager, "Remove blighted potato plants", "Bag and remove plants with heavy lesions.", today, TaskPriority.HIGH, TaskStatus.IN_PROGRESS);
-        task(green, f3, worker, farmer, "Stake tomato plants", null, today.plusDays(3), TaskPriority.MEDIUM, TaskStatus.TODO);
-        Task doneTask = task(green, f1, worker, manager, "Apply urea top dressing", null, today.minusDays(40), TaskPriority.MEDIUM, TaskStatus.DONE);
+        task(green, f1, claude, farmer, "Scout North Block for armyworm", "Check 20 plants per row, record damage.", today.plusDays(1), TaskPriority.HIGH, TaskStatus.TODO);
+        task(green, f2, diane, farmer, "Remove blighted potato plants", "Bag and remove plants with heavy lesions.", today, TaskPriority.HIGH, TaskStatus.IN_PROGRESS);
+        task(green, f3, claude, farmer, "Stake tomato plants", null, today.plusDays(3), TaskPriority.MEDIUM, TaskStatus.TODO);
+        Task doneTask = task(green, f1, claude, farmer, "Apply urea top dressing", null, today.minusDays(40), TaskPriority.MEDIUM, TaskStatus.DONE);
         doneTask.setCompletedAt(LocalDateTime.now().minusDays(40));
         doneTask.setCompletionNotes("Applied 100 kg along rows.");
 
         // ----- Notifications -----
         notify(farmer, NotificationType.STOCK, "Low stock: Urea 46%", "Urea 46% is down to 40 kg (reorder level 50).", "/inputs");
-        notify(farmer, NotificationType.ORDER, "New purchase request", "Kigali Fresh Foods Ltd requested 2000 kg of Irish Potatoes (Kinigi).", "/orders");
-        notify(farmer, NotificationType.DISEASE, "Guidance received: Dark lesions on potato leaves", "An agricultural officer reviewed a report on your farm.", "/diseases");
-        notify(officer, NotificationType.DISEASE, "New pest report", "PEST reported (MEDIUM severity) on Green Valley Farm / North Block: Fall armyworm damage suspected", "/diseases");
-        notify(worker, NotificationType.TASK, "New task assigned", "\"Scout North Block for armyworm\" on Green Valley Farm", "/tasks");
+        notify(farmer, NotificationType.ORDER, "New order #" + o.getId(), "Kigali Fresh Foods Ltd ordered 2000 kg of Irish Potatoes (Kinigi).", "/orders");
+        notify(farmer, NotificationType.DISEASE, "Guidance received: Dark lesions on potato leaves", "The advisory team reviewed a report on your farm.", "/diseases");
+        notify(admin, NotificationType.DISEASE, "New pest report", "PEST reported (MEDIUM severity) on Green Valley Farm / North Block: Fall armyworm damage suspected", "/diseases");
+        notify(buyer, NotificationType.ORDER, "Order placed", "Your order #" + o.getId() + " was sent to Jean Habimana.", "/orders");
         notify(admin, NotificationType.SYSTEM, "Welcome", "Demo data loaded. All demo accounts use the password " + DEMO_PASSWORD, "/");
 
         log.info("Demo data ready. Log in with e.g. farmer@smartagri.rw / {}", DEMO_PASSWORD);
@@ -317,10 +371,11 @@ public class DataSeeder implements CommandLineRunner {
         return varieties.save(v);
     }
 
-    private Farm farm(User owner, User manager, String name, String loc, String district, double lat, double lon, String size) {
+    private Farm farm(User owner, String managerName, String name, String loc, String district, double lat, double lon, String size) {
         Farm f = new Farm();
         f.setOwner(owner);
-        f.setManager(manager);
+        f.setManagerName(managerName);
+        f.setManagerPhone(managerName == null ? null : "+250788100203");
         f.setName(name);
         f.setLocation(loc);
         f.setDistrict(district);
@@ -467,11 +522,35 @@ public class DataSeeder implements CommandLineRunner {
         return products.save(p);
     }
 
-    private Task task(Farm farm, Field field, User to, User by, String title, String desc, LocalDate due, TaskPriority pr, TaskStatus st) {
+    private FarmWorker staff(Farm farm, String name, String phone, String position, String wage, LocalDate start) {
+        FarmWorker w = new FarmWorker();
+        w.setFarm(farm);
+        w.setFullName(name);
+        w.setPhone(phone);
+        w.setPosition(position);
+        w.setDailyWage(new BigDecimal(wage));
+        w.setStartDate(start);
+        return farmWorkers.save(w);
+    }
+
+    private void article(User author, AdvisoryCategory cat, String crop, String title, String summary, String content) {
+        AdvisoryArticle a = new AdvisoryArticle();
+        a.setAuthor(author);
+        a.setCategory(cat);
+        a.setCropName(crop);
+        a.setTitle(title);
+        a.setSummary(summary);
+        a.setContent(content);
+        advisory.save(a);
+    }
+
+    private Task task(Farm farm, Field field, FarmWorker to, User by, String title, String desc, LocalDate due, TaskPriority pr, TaskStatus st) {
         Task t = new Task();
         t.setFarm(farm);
         t.setField(field);
-        t.setAssignedTo(to);
+        t.setWorker(to);
+        t.setAssigneeName(to.getFullName());
+        t.setAssigneePhone(to.getPhone());
         t.setCreatedBy(by);
         t.setTitle(title);
         t.setDescription(desc);

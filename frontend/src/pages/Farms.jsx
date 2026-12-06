@@ -6,32 +6,34 @@ import { useCrud } from '../components/useCrud';
 import FormModal from '../components/FormModal';
 import { ConfirmDialog, EmptyState, ErrorAlert, Loading, PageHeader } from '../components/ui';
 import { num } from '../utils/format';
+import { usePath } from '../utils/paths';
 
-export function farmFields({ managers = [], farmers = [], isAdmin }) {
+export function farmFields({ farmers = [], isAdmin }) {
   return [
     { name: 'name', label: 'Farm name', required: true },
     ...(isAdmin ? [{ name: 'ownerId', label: 'Owner (farmer)', type: 'select', required: true, options: farmers.map((u) => ({ value: u.id, label: u.fullName })) }] : []),
     { name: 'location', label: 'Location (sector, district)', required: true },
     { name: 'district', label: 'District' },
     { name: 'sizeHectares', label: 'Size (hectares)', type: 'number', required: true, min: 0.01 },
-    { name: 'managerId', label: 'Farm manager', type: 'select', placeholder: 'No manager', options: managers.map((u) => ({ value: u.id, label: u.fullName })) },
+    { name: 'managerName', label: 'On-site manager (optional)', placeholder: 'Name of the person managing the farm' },
+    { name: 'managerPhone', label: 'Manager phone' },
     { name: 'latitude', label: 'Latitude', type: 'number', min: -90, max: 90, help: 'Needed for weather data, e.g. -1.4998' },
     { name: 'longitude', label: 'Longitude', type: 'number', min: -180, max: 180, help: 'e.g. 29.6347' },
     { name: 'description', label: 'Description', type: 'textarea' },
   ];
 }
 
-export const farmInitial = (f) => f ? { ...f, managerId: f.manager?.id ?? '', ownerId: f.owner?.id ?? '' } : {};
+export const farmInitial = (f) => f ? { ...f, ownerId: f.owner?.id ?? '' } : {};
 
 export default function Farms() {
   const { user, hasRole } = useAuth();
   const { data: farms, loading, error, reload } = useApi('/farms', { initial: [] });
   const canEdit = hasRole('ADMIN', 'FARMER');
-  const { data: managers } = useApi('/users/directory?role=FARM_MANAGER', { initial: [], skip: !canEdit });
+  const p = usePath();
   const { data: farmers } = useApi('/users/directory?role=FARMER', { initial: [], skip: !hasRole('ADMIN') });
   const crud = useCrud(reload);
 
-  const fields = farmFields({ managers, farmers, isAdmin: user.role === 'ADMIN' });
+  const fields = farmFields({ farmers, isAdmin: user.role === 'ADMIN' });
 
   return (
     <div>
@@ -46,7 +48,7 @@ export default function Farms() {
           {farms.map((f) => (
             <div key={f.id} className="card flex flex-col p-5">
               <div className="flex items-start justify-between gap-2">
-                <Link to={`/farms/${f.id}`} className="text-lg font-semibold text-slate-900 hover:text-brand-700">{f.name}</Link>
+                <Link to={p(`/farms/${f.id}`)} className="text-lg font-semibold text-slate-900 hover:text-brand-700">{f.name}</Link>
                 {canEdit && (
                   <div className="flex gap-1">
                     <button className="btn-ghost" title="Edit" onClick={() => crud.setForm({ mode: 'edit', row: f })}><Pencil className="h-4 w-4" /></button>
@@ -59,8 +61,8 @@ export default function Farms() {
                 <div className="rounded-lg bg-brand-50 p-3"><p className="text-xs text-brand-700">Size</p><p className="font-semibold text-brand-900">{num(f.sizeHectares)} ha</p></div>
                 <div className="rounded-lg bg-slate-50 p-3"><p className="text-xs text-slate-500">Owner</p><p className="truncate font-medium text-slate-800">{f.owner.fullName}</p></div>
               </div>
-              <p className="mt-3 flex items-center gap-1 text-xs text-slate-500"><Users className="h-3.5 w-3.5" />Manager: {f.manager?.fullName || 'Not assigned'}</p>
-              <Link to={`/farms/${f.id}`} className="btn-secondary mt-4">Open farm</Link>
+              <p className="mt-3 flex items-center gap-1 text-xs text-slate-500"><Users className="h-3.5 w-3.5" />Manager: {f.managerName ? `${f.managerName}${f.managerPhone ? ` · ${f.managerPhone}` : ''}` : 'Not recorded'}</p>
+              <Link to={p(`/farms/${f.id}`)} className="btn-secondary mt-4">Open farm</Link>
             </div>
           ))}
         </div>

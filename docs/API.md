@@ -102,3 +102,30 @@ TOKEN=$(curl -s -X POST localhost:8080/api/auth/login -H "Content-Type: applicat
   -d '{"email":"farmer@smartagri.rw","password":"Password@123"}' | jq -r .token)
 curl -H "Authorization: Bearer $TOKEN" localhost:8080/api/farms
 ```
+
+---
+## v2 changes – three roles, marketplace cart, business model
+Roles are now **ADMIN, FARMER, BUYER** only ("farm roles" above = ADMIN and FARMER; MGR/WRK/OFF no longer exist).
+`POST /auth/login` accepts an e-mail **or phone** in `email`, plus `rememberMe` (30-day token); the response includes `dashboard` (`/admin|farmer|buyer/dashboard`).
+`POST /auth/register` requires `phone` and `location`; `role` must be FARMER or BUYER.
+
+| Method | Path | Access | Notes |
+|---|---|---|---|
+| PATCH | /users/{id}/suspend · /users/{id}/reinstate | ADMIN | `{reason}` – suspended users cannot log in |
+| GET/POST/PUT/DELETE | /farms/{id}/workers[/{workerId}] | owner, ADMIN | farm staff records `{fullName, phone, position, dailyWage, startDate, active}` (no accounts) |
+| POST/PUT | /tasks | FARMER, ADMIN | `{farmId, fieldId?, workerId? \| assigneeName+assigneePhone, title, description, dueDate, priority}` |
+| GET | /products/{id} | any | product details (seller card without e-mail) |
+| PATCH | /products/{id}/active?value= | ADMIN | moderate listings |
+| POST | /orders/checkout | BUYER | `{items:[{productId, quantity}], paymentMethod: MOBILE_MONEY\|CARD\|CASH_ON_DELIVERY, deliveryAddress, buyerPhone, message}` → one order per farmer, with commission |
+| GET | /orders, /orders/{id}, /orders/{id}/payments | buyer/farmer of the order, ADMIN | |
+| PATCH | /orders/{id}/status | farmer: ACCEPTED/REJECTED/COMPLETED; buyer: CANCELLED | completion requires payment (or cash on delivery) and records sales + commission |
+| POST | /orders/{id}/pay | BUYER | `{method, simulateFailure?}` – **simulated** payment of an accepted order |
+| GET | /subscriptions/me | FARMER | plan, limits, usage, history |
+| POST | /subscriptions/upgrade · /subscriptions/cancel | FARMER | `{months 1-12, method, simulateFailure?}` – **simulated** payment |
+| GET | /payments/me | any | own payments |
+| GET | /admin/payments · /admin/subscriptions · /admin/revenue | ADMIN | revenue = subscription payments + commissions on completed orders |
+| GET/PUT | /admin/settings[/{key}] | ADMIN | `{value}`: commission %, Premium price, Free-plan limits |
+| GET | /advisory, /advisory/{id} | ADMIN, FARMER | published guides (admins also see drafts) |
+| POST/PUT/DELETE | /advisory[/{id}] | ADMIN | `{title, category, cropName, summary, content, published}` |
+
+`402 Payment Required` is returned when a Free-plan limit is reached (farms, active listings, AI scans per month, sensors).

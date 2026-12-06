@@ -36,9 +36,12 @@ public class AiService {
     private final FileStorageService files;
     private final DiseasePredictionRepository predictions;
     private final AccessService access;
+    private final SubscriptionService plans;
 
     public AiService(RestClient.Builder builder, @Value("${app.ai-service.url}") String aiUrl,
-                     FileStorageService files, DiseasePredictionRepository predictions, AccessService access) {
+                     FileStorageService files, DiseasePredictionRepository predictions, AccessService access,
+                     SubscriptionService plans) {
+        this.plans = plans;
         this.client = builder.build();
         this.aiUrl = aiUrl;
         this.files = files;
@@ -48,6 +51,7 @@ public class AiService {
 
     @SuppressWarnings("unchecked")
     public DiseasePrediction predict(MultipartFile image, Long reportId) {
+        plans.checkAiLimit(access.currentUser());
         String stored = files.storeImage(image);
         var body = new LinkedMultiValueMap<String, Object>();
         body.add("file", new FileSystemResource(files.path(stored)));
@@ -76,7 +80,7 @@ public class AiService {
 
     public List<DiseasePrediction> history() {
         User me = access.currentUser();
-        if (me.getRole() == Role.ADMIN || me.getRole() == Role.AGRI_OFFICER) return predictions.findAllByOrderByCreatedAtDesc();
+        if (me.getRole() == Role.ADMIN) return predictions.findAllByOrderByCreatedAtDesc();
         return predictions.findByUserIdOrderByCreatedAtDesc(me.getId());
     }
 

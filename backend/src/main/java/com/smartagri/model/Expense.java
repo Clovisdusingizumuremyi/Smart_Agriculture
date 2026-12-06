@@ -19,7 +19,7 @@ public class Expense extends BaseEntity {
 
     @ManyToOne
     @JoinColumn(name = "farm_id")
-    @JsonIgnoreProperties({"owner", "manager", "description", "createdAt", "updatedAt"})
+    @JsonIgnoreProperties({"owner", "description", "createdAt", "updatedAt"})
     private Farm farm;
 
     @Enumerated(EnumType.STRING)

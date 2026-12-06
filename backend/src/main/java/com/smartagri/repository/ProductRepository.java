@@ -12,4 +12,6 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     List<Product> findByFarmerIdOrderByCreatedAtDesc(Long farmerId);
     List<Product> findAllByOrderByCreatedAtDesc();
     List<Product> findByActiveTrueAndQuantityAvailableGreaterThanOrderByCreatedAtDesc(BigDecimal min);
+    long countByFarmerIdAndActiveTrue(Long farmerId);
+    long countByActiveTrue();
 }

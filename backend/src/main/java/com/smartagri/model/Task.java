@@ -11,13 +11,13 @@ import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "tasks", indexes = {
-        @Index(name = "idx_task_assignee", columnList = "assigned_to"),
+        @Index(name = "idx_task_worker", columnList = "worker_id"),
         @Index(name = "idx_task_status", columnList = "status")})
 @Getter @Setter @NoArgsConstructor
 public class Task extends BaseEntity {
     @ManyToOne(optional = false)
     @JoinColumn(name = "farm_id", nullable = false)
-    @JsonIgnoreProperties({"owner", "manager", "description", "createdAt", "updatedAt"})
+    @JsonIgnoreProperties({"owner", "description", "createdAt", "updatedAt"})
     private Farm farm;
 
     @ManyToOne
@@ -25,9 +25,18 @@ public class Task extends BaseEntity {
     @JsonIgnoreProperties({"farm", "notes"})
     private Field field;
 
-    @ManyToOne(optional = false)
-    @JoinColumn(name = "assigned_to", nullable = false)
-    private User assignedTo;
+    /** Worker from the farm staff list (optional). */
+    @ManyToOne
+    @JoinColumn(name = "worker_id")
+    @JsonIgnoreProperties({"farm"})
+    private FarmWorker worker;
+
+    /** Name and contact of the person doing the task (copied from the worker or typed in). */
+    @Column(name = "assignee_name", nullable = false, length = 120)
+    private String assigneeName;
+
+    @Column(name = "assignee_phone", length = 30)
+    private String assigneePhone;
 
     @ManyToOne(optional = false)
     @JoinColumn(name = "created_by", nullable = false)

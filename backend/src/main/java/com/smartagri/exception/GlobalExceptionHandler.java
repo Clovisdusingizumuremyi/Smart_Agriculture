@@ -70,6 +70,11 @@ public class GlobalExceptionHandler {
         return body(HttpStatus.FORBIDDEN, "This account has been deactivated. Contact the administrator.", req, null);
     }
 
+    @ExceptionHandler(org.springframework.security.authentication.LockedException.class)
+    public ResponseEntity<Map<String, Object>> locked(Exception ex, HttpServletRequest req) {
+        return body(HttpStatus.FORBIDDEN, "This account is suspended. Contact the administrator.", req, null);
+    }
+
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<Map<String, Object>> denied(AccessDeniedException ex, HttpServletRequest req) {
         return body(HttpStatus.FORBIDDEN, "You do not have permission to perform this action", req, null);

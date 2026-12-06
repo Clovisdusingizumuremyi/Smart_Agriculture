@@ -9,17 +9,19 @@ import java.math.BigDecimal;
 
 @Entity
 @Table(name = "farms", indexes = {
-        @Index(name = "idx_farms_owner", columnList = "owner_id"),
-        @Index(name = "idx_farms_manager", columnList = "manager_id")})
+        @Index(name = "idx_farms_owner", columnList = "owner_id")})
 @Getter @Setter @NoArgsConstructor
 public class Farm extends BaseEntity {
     @ManyToOne(optional = false)
     @JoinColumn(name = "owner_id", nullable = false)
     private User owner;
 
-    @ManyToOne
-    @JoinColumn(name = "manager_id")
-    private User manager;
+    /** Optional on-site manager (a person without a platform account). */
+    @Column(name = "manager_name", length = 120)
+    private String managerName;
+
+    @Column(name = "manager_phone", length = 30)
+    private String managerPhone;
 
     @Column(nullable = false, length = 120)
     private String name;

@@ -172,7 +172,6 @@ public class CropService {
     public CropGrowthRecord addGrowth(Long plantingId, GrowthRecordRequest req) {
         PlantingRecord p = getPlanting(plantingId);
         if (p.getStatus() != PlantingStatus.ACTIVE) throw ApiException.badRequest("Growth can only be recorded for active plantings");
-        if (access.currentUser().getRole() == Enums.Role.AGRI_OFFICER) throw ApiException.forbidden();
         CropGrowthRecord g = new CropGrowthRecord();
         g.setPlanting(p);
         g.setRecordDate(req.recordDate());

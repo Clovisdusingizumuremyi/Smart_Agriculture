@@ -15,8 +15,8 @@ export default function Crops() {
     <div>
       <PageHeader icon={Sprout} title="Crops & Plantings" subtitle="Register crops, record plantings and monitor growth across fields" />
       <Tabs active={tab} onChange={setTab} tabs={[{ key: 'plantings', label: 'Plantings' }, { key: 'catalogue', label: 'Crop catalogue' }]} />
-      {tab === 'plantings' ? <Plantings canEdit={hasRole('ADMIN', 'FARMER', 'FARM_MANAGER')} canGrow={hasRole('ADMIN', 'FARMER', 'FARM_MANAGER', 'FARM_WORKER')} />
-        : <Catalogue canAdd={hasRole('ADMIN', 'AGRI_OFFICER', 'FARMER')} canEdit={hasRole('ADMIN', 'AGRI_OFFICER')} />}
+      {tab === 'plantings' ? <Plantings canEdit={hasRole('ADMIN', 'FARMER')} canGrow={hasRole('ADMIN', 'FARMER')} />
+        : <Catalogue canAdd={hasRole('ADMIN', 'FARMER')} canEdit={hasRole('ADMIN')} />}
     </div>
   );
 }

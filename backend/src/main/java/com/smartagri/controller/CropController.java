@@ -21,60 +21,60 @@ public class CropController {
     public List<Crop> crops() { return service.crops(); }
 
     @PostMapping("/crops")
-    @PreAuthorize("hasAnyRole('ADMIN','AGRI_OFFICER','FARMER')")
+    @PreAuthorize("hasAnyRole('ADMIN','FARMER')")
     @ResponseStatus(HttpStatus.CREATED)
     public Crop createCrop(@Valid @RequestBody CropRequest req) { return service.createCrop(req); }
 
     @PutMapping("/crops/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN','AGRI_OFFICER')")
-    public Crop updateCrop(@PathVariable Long id, @Valid @RequestBody CropRequest req) { return service.updateCrop(id, req); }
+    @PreAuthorize("hasRole('ADMIN')")
+    public Crop updateCrop(@PathVariable("id") Long id, @Valid @RequestBody CropRequest req) { return service.updateCrop(id, req); }
 
     @DeleteMapping("/crops/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN','AGRI_OFFICER')")
+    @PreAuthorize("hasRole('ADMIN')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteCrop(@PathVariable Long id) { service.deleteCrop(id); }
+    public void deleteCrop(@PathVariable("id") Long id) { service.deleteCrop(id); }
 
     @GetMapping("/crops/{id}/varieties")
-    public List<CropVariety> varieties(@PathVariable Long id) { return service.varieties(id); }
+    public List<CropVariety> varieties(@PathVariable("id") Long id) { return service.varieties(id); }
 
     @PostMapping("/varieties")
-    @PreAuthorize("hasAnyRole('ADMIN','AGRI_OFFICER','FARMER')")
+    @PreAuthorize("hasAnyRole('ADMIN','FARMER')")
     @ResponseStatus(HttpStatus.CREATED)
     public CropVariety createVariety(@Valid @RequestBody VarietyRequest req) { return service.createVariety(req); }
 
     @DeleteMapping("/varieties/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN','AGRI_OFFICER')")
+    @PreAuthorize("hasRole('ADMIN')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteVariety(@PathVariable Long id) { service.deleteVariety(id); }
+    public void deleteVariety(@PathVariable("id") Long id) { service.deleteVariety(id); }
 
     @GetMapping("/plantings")
-    @PreAuthorize("!hasRole('BUYER')")
+    @PreAuthorize("hasAnyRole('ADMIN','FARMER')")
     public List<PlantingRecord> plantings() { return service.plantings(); }
 
     @GetMapping("/plantings/{id}")
-    @PreAuthorize("!hasRole('BUYER')")
-    public PlantingRecord planting(@PathVariable Long id) { return service.getPlanting(id); }
+    @PreAuthorize("hasAnyRole('ADMIN','FARMER')")
+    public PlantingRecord planting(@PathVariable("id") Long id) { return service.getPlanting(id); }
 
     @PostMapping("/plantings")
-    @PreAuthorize("hasAnyRole('ADMIN','FARMER','FARM_MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN','FARMER')")
     @ResponseStatus(HttpStatus.CREATED)
     public PlantingRecord create(@Valid @RequestBody PlantingRequest req) { return service.createPlanting(req); }
 
     @PutMapping("/plantings/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN','FARMER','FARM_MANAGER')")
-    public PlantingRecord update(@PathVariable Long id, @Valid @RequestBody PlantingRequest req) { return service.updatePlanting(id, req); }
+    @PreAuthorize("hasAnyRole('ADMIN','FARMER')")
+    public PlantingRecord update(@PathVariable("id") Long id, @Valid @RequestBody PlantingRequest req) { return service.updatePlanting(id, req); }
 
     @DeleteMapping("/plantings/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN','FARMER','FARM_MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN','FARMER')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable Long id) { service.deletePlanting(id); }
+    public void delete(@PathVariable("id") Long id) { service.deletePlanting(id); }
 
     @GetMapping("/plantings/{id}/growth")
-    @PreAuthorize("!hasRole('BUYER')")
-    public List<CropGrowthRecord> growth(@PathVariable Long id) { return service.growth(id); }
+    @PreAuthorize("hasAnyRole('ADMIN','FARMER')")
+    public List<CropGrowthRecord> growth(@PathVariable("id") Long id) { return service.growth(id); }
 
     @PostMapping("/plantings/{id}/growth")
-    @PreAuthorize("hasAnyRole('ADMIN','FARMER','FARM_MANAGER','FARM_WORKER')")
+    @PreAuthorize("hasAnyRole('ADMIN','FARMER')")
     @ResponseStatus(HttpStatus.CREATED)
-    public CropGrowthRecord addGrowth(@PathVariable Long id, @Valid @RequestBody GrowthRecordRequest req) { return service.addGrowth(id, req); }
+    public CropGrowthRecord addGrowth(@PathVariable("id") Long id, @Valid @RequestBody GrowthRecordRequest req) { return service.addGrowth(id, req); }
 }

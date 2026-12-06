@@ -41,44 +41,44 @@ public class FinanceController {
 
     @PutMapping("/expenses/{id}")
     @PreAuthorize("hasAnyRole('ADMIN','FARMER')")
-    public Expense update(@PathVariable Long id, @Valid @RequestBody ExpenseRequest req) { return finance.update(id, req); }
+    public Expense update(@PathVariable("id") Long id, @Valid @RequestBody ExpenseRequest req) { return finance.update(id, req); }
 
     @DeleteMapping("/expenses/{id}")
     @PreAuthorize("hasAnyRole('ADMIN','FARMER')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable Long id) { finance.delete(id); }
+    public void delete(@PathVariable("id") Long id) { finance.delete(id); }
 
     @GetMapping("/finance/summary")
     @PreAuthorize("hasAnyRole('ADMIN','FARMER')")
-    public Map<String, Object> summary(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
-                                       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
-                                       @RequestParam(required = false) Long farmId,
-                                       @RequestParam(defaultValue = "month") String groupBy) {
+    public Map<String, Object> summary(@RequestParam(name = "from", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+                                       @RequestParam(name = "to", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+                                       @RequestParam(name = "farmId", required = false) Long farmId,
+                                       @RequestParam(name = "groupBy", defaultValue = "month") String groupBy) {
         return finance.summary(from, to, farmId, groupBy);
     }
 
     // ----- Tasks -----
     @GetMapping("/tasks")
-    @PreAuthorize("!hasRole('BUYER')")
+    @PreAuthorize("hasAnyRole('ADMIN','FARMER')")
     public List<Task> tasks() { return tasks.list(); }
 
     @PostMapping("/tasks")
-    @PreAuthorize("hasAnyRole('ADMIN','FARMER','FARM_MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN','FARMER')")
     @ResponseStatus(HttpStatus.CREATED)
     public Task createTask(@Valid @RequestBody TaskRequest req) { return tasks.create(req); }
 
     @PutMapping("/tasks/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN','FARMER','FARM_MANAGER')")
-    public Task updateTask(@PathVariable Long id, @Valid @RequestBody TaskRequest req) { return tasks.update(id, req); }
+    @PreAuthorize("hasAnyRole('ADMIN','FARMER')")
+    public Task updateTask(@PathVariable("id") Long id, @Valid @RequestBody TaskRequest req) { return tasks.update(id, req); }
 
     @PatchMapping("/tasks/{id}/status")
-    @PreAuthorize("hasAnyRole('ADMIN','FARMER','FARM_MANAGER','FARM_WORKER')")
-    public Task taskStatus(@PathVariable Long id, @Valid @RequestBody TaskStatusRequest req) { return tasks.updateStatus(id, req); }
+    @PreAuthorize("hasAnyRole('ADMIN','FARMER')")
+    public Task taskStatus(@PathVariable("id") Long id, @Valid @RequestBody TaskStatusRequest req) { return tasks.updateStatus(id, req); }
 
     @DeleteMapping("/tasks/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN','FARMER','FARM_MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN','FARMER')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteTask(@PathVariable Long id) { tasks.delete(id); }
+    public void deleteTask(@PathVariable("id") Long id) { tasks.delete(id); }
 
     // ----- Notifications -----
     @GetMapping("/notifications")
@@ -89,14 +89,14 @@ public class FinanceController {
 
     @PatchMapping("/notifications/{id}/read")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void read(@PathVariable Long id) { notifications.markRead(id); }
+    public void read(@PathVariable("id") Long id) { notifications.markRead(id); }
 
     @PatchMapping("/notifications/read-all")
     public Map<String, Integer> readAll() { return Map.of("updated", notifications.markAllRead()); }
 
     @DeleteMapping("/notifications/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteNotification(@PathVariable Long id) { notifications.delete(id); }
+    public void deleteNotification(@PathVariable("id") Long id) { notifications.delete(id); }
 
     // ----- Dashboard & health -----
     @GetMapping("/dashboard")

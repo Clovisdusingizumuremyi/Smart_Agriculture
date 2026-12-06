@@ -136,7 +136,6 @@ public class InputService {
 
     @Transactional
     public InputApplication apply(ApplicationRequest req) {
-        if (access.currentUser().getRole() == Role.AGRI_OFFICER) throw ApiException.forbidden();
         AgroInput input = get(req.inputId());
         Field field = fields.findById(req.fieldId()).orElseThrow(() -> ApiException.notFound("Field"));
         access.requireView(field);

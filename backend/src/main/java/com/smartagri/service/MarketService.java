@@ -10,23 +10,33 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
-import java.util.List;
-import java.util.Objects;
+import java.util.*;
 
-/** Products, buyer purchase requests (orders) and sales. */
+/**
+ * Marketplace: product listings, cart checkout, order workflow, payments, commission and sales.
+ *
+ * Order workflow: PENDING -> ACCEPTED | REJECTED (farmer)  ;  ACCEPTED -> COMPLETED (farmer, after payment or
+ * cash on delivery)  ;  PENDING | ACCEPTED -> CANCELLED (buyer). Stock is reserved when the farmer accepts.
+ * Commission = total x commission rate (platform setting) and is recorded on the order and on the sale.
+ */
 @Service
 public class MarketService {
     private final ProductRepository products;
-    private final PurchaseOrderRepository orders;
+    private final MarketOrderRepository orders;
     private final SaleRepository sales;
     private final HarvestRecordRepository harvests;
     private final AccessService access;
     private final NotificationService notifications;
     private final AuditService audit;
+    private final SettingsService settings;
+    private final PaymentService payments;
+    private final SubscriptionService plans;
 
-    public MarketService(ProductRepository products, PurchaseOrderRepository orders, SaleRepository sales,
-                         HarvestRecordRepository harvests, AccessService access, NotificationService notifications, AuditService audit) {
+    public MarketService(ProductRepository products, MarketOrderRepository orders, SaleRepository sales,
+                         HarvestRecordRepository harvests, AccessService access, NotificationService notifications,
+                         AuditService audit, SettingsService settings, PaymentService payments, SubscriptionService plans) {
         this.products = products;
         this.orders = orders;
         this.sales = sales;
@@ -34,12 +44,25 @@ public class MarketService {
         this.access = access;
         this.notifications = notifications;
         this.audit = audit;
+        this.settings = settings;
+        this.payments = payments;
+        this.plans = plans;
     }
 
     // ---------- Products ----------
     /** Public marketplace listing (any logged-in user). */
     public List<Product> marketplace() {
-        return products.findByActiveTrueAndQuantityAvailableGreaterThanOrderByCreatedAtDesc(BigDecimal.ZERO);
+        return products.findByActiveTrueAndQuantityAvailableGreaterThanOrderByCreatedAtDesc(BigDecimal.ZERO).stream()
+                .filter(p -> p.getFarmer().isActive() && !p.getFarmer().isSuspended()).toList();
+    }
+
+    public Product product(Long id) {
+        Product p = products.findById(id).orElseThrow(() -> ApiException.notFound("Product"));
+        User me = access.currentUser();
+        if (!p.isActive() && me.getRole() != Role.ADMIN && !Objects.equals(p.getFarmer().getId(), me.getId())) {
+            throw ApiException.notFound("Product");
+        }
+        return p;
     }
 
     public List<Product> myProducts() {
@@ -51,6 +74,7 @@ public class MarketService {
     public Product createProduct(ProductRequest req) {
         User me = access.currentUser();
         if (me.getRole() != Role.FARMER) throw ApiException.badRequest("Only farmers can list products");
+        if (req.active() == null || req.active()) plans.checkListingLimit(me);
         Product p = new Product();
         p.setFarmer(me);
         apply(p, req);
@@ -60,7 +84,20 @@ public class MarketService {
     @Transactional
     public Product updateProduct(Long id, ProductRequest req) {
         Product p = getOwnProduct(id);
+        boolean activating = !p.isActive() && (req.active() == null || req.active());
+        if (activating && access.currentUser().getRole() == Role.FARMER) plans.checkListingLimit(p.getFarmer());
         apply(p, req);
+        return p;
+    }
+
+    /** Admin moderation: hide or re-list any product. */
+    @Transactional
+    public Product setActive(Long id, boolean active) {
+        Product p = products.findById(id).orElseThrow(() -> ApiException.notFound("Product"));
+        p.setActive(active);
+        audit.log(active ? "PRODUCT_LISTED" : "PRODUCT_HIDDEN", "Product", id, p.getName());
+        if (!active) notifications.notify(p.getFarmer(), NotificationType.ORDER, "Listing hidden",
+                "\"" + p.getName() + "\" was hidden from the marketplace by the administrator.", "/marketplace");
         return p;
     }
 
@@ -101,82 +138,174 @@ public class MarketService {
     }
 
     // ---------- Orders ----------
-    public List<PurchaseOrder> orders() {
+    public List<MarketOrder> orders() {
         User me = access.currentUser();
         return switch (me.getRole()) {
             case ADMIN -> orders.findAllByOrderByCreatedAtDesc();
             case BUYER -> orders.findByBuyerIdOrderByCreatedAtDesc(me.getId());
-            case FARMER -> orders.findByProductFarmerIdOrderByCreatedAtDesc(me.getId());
-            default -> List.of();
+            case FARMER -> orders.findByFarmerIdOrderByCreatedAtDesc(me.getId());
         };
     }
 
-    @Transactional
-    public PurchaseOrder placeOrder(OrderRequest req) {
+    public MarketOrder order(Long id) {
+        MarketOrder o = orders.findById(id).orElseThrow(() -> ApiException.notFound("Order"));
         User me = access.currentUser();
-        if (me.getRole() != Role.BUYER) throw ApiException.badRequest("Only buyers can submit purchase requests");
-        Product p = products.findById(req.productId()).orElseThrow(() -> ApiException.notFound("Product"));
-        if (!p.isActive()) throw ApiException.badRequest("This product is no longer available");
-        if (req.quantity().compareTo(p.getQuantityAvailable()) > 0) {
-            throw ApiException.badRequest("Only " + p.getQuantityAvailable().stripTrailingZeros().toPlainString() + " " + p.getUnit() + " available");
-        }
-        PurchaseOrder o = new PurchaseOrder();
-        o.setBuyer(me);
-        o.setProduct(p);
-        o.setQuantity(req.quantity());
-        o.setUnitPrice(p.getPricePerUnit());
-        o.setTotalAmount(p.getPricePerUnit().multiply(req.quantity()));
-        o.setBuyerMessage(req.message());
-        o.setDeliveryAddress(req.deliveryAddress());
-        orders.save(o);
-        notifications.notify(p.getFarmer(), NotificationType.ORDER, "New purchase request",
-                me.getFullName() + " requested " + req.quantity().stripTrailingZeros().toPlainString() + " " + p.getUnit() + " of " + p.getName() + ".", "/orders");
+        if (me.getRole() != Role.ADMIN && !Objects.equals(o.getBuyer().getId(), me.getId())
+                && !Objects.equals(o.getFarmer().getId(), me.getId())) throw ApiException.forbidden();
         return o;
     }
 
-    /**
-     * Order workflow: PENDING -> ACCEPTED|REJECTED (farmer) ; ACCEPTED -> COMPLETED (farmer, creates a sale);
-     * PENDING|ACCEPTED -> CANCELLED (buyer). Stock is reserved on acceptance.
-     */
+    /** Checkout of the buyer's cart. Items are grouped into one order per farmer. */
     @Transactional
-    public PurchaseOrder changeStatus(Long id, OrderStatusRequest req) {
-        PurchaseOrder o = orders.findById(id).orElseThrow(() -> ApiException.notFound("Order"));
+    public List<MarketOrder> checkout(CheckoutRequest req) {
         User me = access.currentUser();
-        boolean isFarmer = Objects.equals(o.getProduct().getFarmer().getId(), me.getId()) || me.getRole() == Role.ADMIN;
+        if (me.getRole() != Role.BUYER) throw ApiException.badRequest("Only buyers can place orders");
+        Map<Long, BigDecimal> qtyByProduct = new LinkedHashMap<>();
+        req.items().forEach(i -> qtyByProduct.merge(i.productId(), i.quantity(), BigDecimal::add));
+
+        BigDecimal rate = settings.decimal(SettingsService.COMMISSION_RATE);
+        Map<Long, MarketOrder> byFarmer = new LinkedHashMap<>();
+        for (var e : qtyByProduct.entrySet()) {
+            Product p = products.findById(e.getKey()).orElseThrow(() -> ApiException.notFound("Product"));
+            if (!p.isActive()) throw ApiException.badRequest("\"" + p.getName() + "\" is no longer available");
+            if (e.getValue().compareTo(p.getQuantityAvailable()) > 0) {
+                throw ApiException.badRequest("Only " + p.getQuantityAvailable().stripTrailingZeros().toPlainString() + " " + p.getUnit()
+                        + " of \"" + p.getName() + "\" available");
+            }
+            MarketOrder o = byFarmer.computeIfAbsent(p.getFarmer().getId(), k -> {
+                MarketOrder n = new MarketOrder();
+                n.setBuyer(me);
+                n.setFarmer(p.getFarmer());
+                n.setPaymentMethod(req.paymentMethod());
+                n.setDeliveryAddress(req.deliveryAddress());
+                n.setBuyerPhone(req.buyerPhone() != null ? req.buyerPhone() : me.getPhone());
+                n.setBuyerMessage(req.message());
+                n.setCommissionRate(rate);
+                return n;
+            });
+            OrderItem item = new OrderItem();
+            item.setOrder(o);
+            item.setProduct(p);
+            item.setProductName(p.getName());
+            item.setUnit(p.getUnit());
+            item.setQuantity(e.getValue());
+            item.setUnitPrice(p.getPricePerUnit());
+            item.setSubtotal(p.getPricePerUnit().multiply(e.getValue()).setScale(2, RoundingMode.HALF_UP));
+            o.getItems().add(item);
+        }
+        List<MarketOrder> created = new ArrayList<>();
+        for (MarketOrder o : byFarmer.values()) {
+            BigDecimal total = o.getItems().stream().map(OrderItem::getSubtotal).reduce(BigDecimal.ZERO, BigDecimal::add);
+            BigDecimal commission = total.multiply(rate).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+            o.setTotalAmount(total);
+            o.setCommissionAmount(commission);
+            o.setFarmerPayout(total.subtract(commission));
+            orders.save(o);
+            created.add(o);
+            notifications.notify(o.getFarmer(), NotificationType.ORDER, "New order #" + o.getId(),
+                    me.getFullName() + " ordered " + o.getItems().size() + " item(s) worth RWF " + total.stripTrailingZeros().toPlainString() + ".", "/orders");
+        }
+        audit.log("ORDER_PLACED", "MarketOrder", created.get(0).getId(), created.size() + " order(s)");
+        return created;
+    }
+
+    @Transactional
+    public MarketOrder changeStatus(Long id, OrderStatusRequest req) {
+        MarketOrder o = orders.findById(id).orElseThrow(() -> ApiException.notFound("Order"));
+        User me = access.currentUser();
+        boolean isFarmer = Objects.equals(o.getFarmer().getId(), me.getId()) || me.getRole() == Role.ADMIN;
         boolean isBuyer = Objects.equals(o.getBuyer().getId(), me.getId());
         OrderStatus from = o.getStatus(), to = req.status();
-        Product p = o.getProduct();
 
         if (to == OrderStatus.ACCEPTED && from == OrderStatus.PENDING && isFarmer) {
-            if (o.getQuantity().compareTo(p.getQuantityAvailable()) > 0) throw ApiException.badRequest("Not enough stock to accept this order");
-            p.setQuantityAvailable(p.getQuantityAvailable().subtract(o.getQuantity()));
+            for (OrderItem i : o.getItems()) {
+                if (i.getQuantity().compareTo(i.getProduct().getQuantityAvailable()) > 0) {
+                    throw ApiException.badRequest("Not enough stock of \"" + i.getProductName() + "\" to accept this order");
+                }
+            }
+            o.getItems().forEach(i -> i.getProduct().setQuantityAvailable(i.getProduct().getQuantityAvailable().subtract(i.getQuantity())));
         } else if (to == OrderStatus.REJECTED && from == OrderStatus.PENDING && isFarmer) {
-            // nothing reserved yet
+            refundIfPaid(o);
         } else if (to == OrderStatus.COMPLETED && from == OrderStatus.ACCEPTED && isFarmer) {
-            Sale s = new Sale();
-            s.setFarmer(p.getFarmer());
-            s.setProduct(p);
-            s.setOrderId(o.getId());
-            s.setBuyerName(o.getBuyer().getFullName());
-            s.setProductName(p.getName());
-            s.setQuantity(o.getQuantity());
-            s.setUnitPrice(o.getUnitPrice());
-            s.setTotalAmount(o.getTotalAmount());
-            s.setSaleDate(LocalDate.now());
-            s.setNotes("Marketplace order #" + o.getId());
-            sales.save(s);
+            if (o.getPaymentStatus() != OrderPaymentStatus.PAID) {
+                if (o.getPaymentMethod() != PaymentMethod.CASH_ON_DELIVERY) throw ApiException.badRequest("The buyer has not paid this order yet");
+                payments.recordCash(o.getBuyer(), o.getId(), o.getTotalAmount(), "Cash on delivery, order #" + o.getId());
+                o.setPaymentStatus(OrderPaymentStatus.PAID);
+            }
+            recordSales(o);
         } else if (to == OrderStatus.CANCELLED && (from == OrderStatus.PENDING || from == OrderStatus.ACCEPTED) && isBuyer) {
-            if (from == OrderStatus.ACCEPTED) p.setQuantityAvailable(p.getQuantityAvailable().add(o.getQuantity()));
+            if (from == OrderStatus.ACCEPTED) {
+                o.getItems().forEach(i -> i.getProduct().setQuantityAvailable(i.getProduct().getQuantityAvailable().add(i.getQuantity())));
+            }
+            refundIfPaid(o);
         } else {
             throw ApiException.badRequest("Cannot change order from " + from + " to " + to);
         }
         o.setStatus(to);
         if (req.response() != null && isFarmer) o.setFarmerResponse(req.response());
-        User other = isBuyer ? p.getFarmer() : o.getBuyer();
+        User other = isBuyer ? o.getFarmer() : o.getBuyer();
         notifications.notify(other, NotificationType.ORDER, "Order #" + o.getId() + " " + to.name().toLowerCase(),
-                "Order for " + p.getName() + " is now " + to + (req.response() != null && !req.response().isBlank() ? ": " + req.response() : "."), "/orders");
-        audit.log("ORDER_" + to, "PurchaseOrder", o.getId(), null);
+                "Order #" + o.getId() + " is now " + to + (req.response() != null && !req.response().isBlank() ? ": " + req.response() : "."), "/orders");
+        audit.log("ORDER_" + to, "MarketOrder", o.getId(), null);
         return o;
+    }
+
+    /** Buyer pays an accepted order online. SIMULATED provider until a real gateway is integrated. */
+    @Transactional
+    public Map<String, Object> pay(Long id, PayRequest req) {
+        MarketOrder o = orders.findById(id).orElseThrow(() -> ApiException.notFound("Order"));
+        User me = access.currentUser();
+        if (!Objects.equals(o.getBuyer().getId(), me.getId())) throw ApiException.forbidden();
+        if (o.getStatus() != OrderStatus.ACCEPTED) throw ApiException.badRequest("You can pay once the farmer has accepted the order");
+        if (o.getPaymentStatus() == OrderPaymentStatus.PAID) throw ApiException.badRequest("This order is already paid");
+        if (req.method() == PaymentMethod.CASH_ON_DELIVERY) throw ApiException.badRequest("Choose mobile money or card to pay online");
+        Payment p = payments.simulate(me, PaymentType.ORDER, o.getId(), o.getTotalAmount(), req.method(),
+                Boolean.TRUE.equals(req.simulateFailure()), "Order #" + o.getId());
+        if (p.getStatus() == PaymentStatus.SUCCESSFUL) {
+            o.setPaymentStatus(OrderPaymentStatus.PAID);
+            o.setPaymentMethod(req.method());
+            notifications.notify(o.getFarmer(), NotificationType.ORDER, "Order #" + o.getId() + " paid",
+                    "The buyer paid RWF " + o.getTotalAmount().stripTrailingZeros().toPlainString() + " (test payment). You can deliver the order.", "/orders");
+        }
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("order", o);
+        m.put("payment", p);
+        return m;
+    }
+
+    public List<Payment> orderPayments(Long id) {
+        order(id); // access check
+        return paymentsFor(id);
+    }
+
+    private List<Payment> paymentsFor(Long orderId) {
+        return payments.all().stream().filter(p -> p.getType() == PaymentType.ORDER && Objects.equals(p.getReferenceId(), orderId)).toList();
+    }
+
+    private void refundIfPaid(MarketOrder o) {
+        if (o.getPaymentStatus() == OrderPaymentStatus.PAID) {
+            o.setPaymentStatus(OrderPaymentStatus.REFUNDED); // a real gateway refund call would go here
+        }
+    }
+
+    private void recordSales(MarketOrder o) {
+        for (OrderItem i : o.getItems()) {
+            BigDecimal share = o.getTotalAmount().signum() == 0 ? BigDecimal.ZERO
+                    : o.getCommissionAmount().multiply(i.getSubtotal()).divide(o.getTotalAmount(), 2, RoundingMode.HALF_UP);
+            Sale s = new Sale();
+            s.setFarmer(o.getFarmer());
+            s.setProduct(i.getProduct());
+            s.setOrderId(o.getId());
+            s.setBuyerName(o.getBuyer().getFullName());
+            s.setProductName(i.getProductName());
+            s.setQuantity(i.getQuantity());
+            s.setUnitPrice(i.getUnitPrice());
+            s.setTotalAmount(i.getSubtotal());
+            s.setCommissionAmount(share);
+            s.setSaleDate(LocalDate.now());
+            s.setNotes("Marketplace order #" + o.getId());
+            sales.save(s);
+        }
     }
 
     // ---------- Sales ----------
@@ -185,7 +314,7 @@ public class MarketService {
         return me.getRole() == Role.ADMIN ? sales.findAllByOrderBySaleDateDesc() : sales.findByFarmerIdOrderBySaleDateDesc(me.getId());
     }
 
-    /** Direct (off-platform) sale recorded by the farmer; reduces product stock if linked. */
+    /** Direct (off-platform) sale recorded by the farmer; reduces product stock if linked. No commission. */
     @Transactional
     public Sale recordSale(SaleRequest req) {
         User me = access.currentUser();
@@ -206,6 +335,7 @@ public class MarketService {
         s.setQuantity(req.quantity());
         s.setUnitPrice(req.unitPrice());
         s.setTotalAmount(req.quantity().multiply(req.unitPrice()));
+        s.setCommissionAmount(BigDecimal.ZERO);
         s.setSaleDate(req.saleDate());
         s.setNotes(req.notes());
         return sales.save(s);

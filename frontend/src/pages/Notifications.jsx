@@ -3,6 +3,7 @@ import { Bell, Bug, CheckCheck, ClipboardList, CloudSun, Droplets, Gauge, Packag
 import api, { errorMessage } from '../api/client';
 import { useApi } from '../utils/useApi';
 import { useToast } from '../components/Toast';
+import { usePath } from '../utils/paths';
 import { EmptyState, ErrorAlert, Loading, PageHeader } from '../components/ui';
 import { dateTime } from '../utils/format';
 
@@ -12,11 +13,12 @@ export default function Notifications() {
   const list = useApi('/notifications', { initial: [] });
   const toast = useToast();
   const navigate = useNavigate();
+  const p = usePath();
 
   const act = async (fn) => { try { await fn(); list.reload(); } catch (e) { toast(errorMessage(e), 'error'); } };
   const openN = async (n) => {
     if (!n.read) await api.patch(`/notifications/${n.id}/read`).catch(() => {});
-    if (n.link) navigate(n.link); else list.reload();
+    if (n.link) navigate(p(n.link)); else list.reload();
   };
 
   return (

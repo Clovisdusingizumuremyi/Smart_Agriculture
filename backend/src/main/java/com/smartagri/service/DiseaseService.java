@@ -51,7 +51,6 @@ public class DiseaseService {
     public DiseaseReport create(DiseaseReportRequest req) {
         Field f = fields.findById(req.fieldId()).orElseThrow(() -> ApiException.notFound("Field"));
         access.requireView(f);
-        if (access.currentUser().getRole() == Role.AGRI_OFFICER) throw ApiException.forbidden();
         DiseaseReport r = new DiseaseReport();
         r.setField(f);
         r.setReportedBy(access.currentUser());
@@ -59,7 +58,7 @@ public class DiseaseService {
         reports.save(r);
         String msg = String.format("%s reported (%s severity) on %s / %s: %s", r.getType(), r.getSeverity(),
                 f.getFarm().getName(), f.getName(), r.getTitle());
-        notifications.notifyRole(Role.AGRI_OFFICER, NotificationType.DISEASE, "New " + r.getType().name().toLowerCase() + " report", msg, "/diseases");
+        notifications.notifyRole(Role.ADMIN, NotificationType.DISEASE, "New " + r.getType().name().toLowerCase() + " report", msg, "/diseases");
         if (!Objects.equals(f.getFarm().getOwner().getId(), access.currentUser().getId())) {
             notifications.notify(f.getFarm().getOwner(), NotificationType.DISEASE, "New field problem reported", msg, "/diseases");
         }

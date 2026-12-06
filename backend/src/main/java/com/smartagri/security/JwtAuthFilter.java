@@ -33,7 +33,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             if (email != null) {
                 try {
                     UserPrincipal principal = (UserPrincipal) userDetailsService.loadUserByUsername(email);
-                    if (principal.isEnabled()) {
+                    if (principal.isEnabled() && principal.isAccountNonLocked()) {
                         var auth = new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities());
                         auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                         SecurityContextHolder.getContext().setAuthentication(auth);

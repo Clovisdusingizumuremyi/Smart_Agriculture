@@ -14,4 +14,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
     List<User> findByRoleAndActiveTrueOrderByFullName(Enums.Role role);
     List<User> findByRoleOrderByFullName(Enums.Role role);
     long countByRole(Enums.Role role);
+    Optional<User> findFirstByPhone(String phone);
+    boolean existsByPhone(String phone);
+    long countByRoleAndActiveTrue(Enums.Role role);
 }

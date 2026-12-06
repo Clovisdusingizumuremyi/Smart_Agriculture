@@ -12,7 +12,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/inputs")
-@PreAuthorize("hasAnyRole('ADMIN','FARMER','FARM_MANAGER','FARM_WORKER')")
+@PreAuthorize("hasAnyRole('ADMIN','FARMER')")
 public class InputController {
     private final InputService service;
 
@@ -27,20 +27,20 @@ public class InputController {
     public AgroInput create(@Valid @RequestBody AgroInputRequest req) { return service.create(req); }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN','FARMER','FARM_MANAGER')")
-    public AgroInput update(@PathVariable Long id, @Valid @RequestBody AgroInputRequest req) { return service.update(id, req); }
+    @PreAuthorize("hasAnyRole('ADMIN','FARMER')")
+    public AgroInput update(@PathVariable("id") Long id, @Valid @RequestBody AgroInputRequest req) { return service.update(id, req); }
 
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAnyRole('ADMIN','FARMER')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable Long id) { service.delete(id); }
+    public void delete(@PathVariable("id") Long id) { service.delete(id); }
 
     @PostMapping("/{id}/purchase")
-    @PreAuthorize("hasAnyRole('ADMIN','FARMER','FARM_MANAGER')")
-    public AgroInput purchase(@PathVariable Long id, @Valid @RequestBody StockPurchaseRequest req) { return service.purchase(id, req); }
+    @PreAuthorize("hasAnyRole('ADMIN','FARMER')")
+    public AgroInput purchase(@PathVariable("id") Long id, @Valid @RequestBody StockPurchaseRequest req) { return service.purchase(id, req); }
 
     @GetMapping("/{id}/history")
-    public List<InventoryRecord> history(@PathVariable Long id) { return service.history(id); }
+    public List<InventoryRecord> history(@PathVariable("id") Long id) { return service.history(id); }
 
     @GetMapping("/applications")
     public List<InputApplication> applications() { return service.applications(); }

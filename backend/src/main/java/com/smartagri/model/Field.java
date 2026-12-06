@@ -14,7 +14,7 @@ import java.math.BigDecimal;
 public class Field extends BaseEntity {
     @ManyToOne(optional = false)
     @JoinColumn(name = "farm_id", nullable = false)
-    @JsonIgnoreProperties({"owner", "manager", "description", "createdAt", "updatedAt"})
+    @JsonIgnoreProperties({"owner", "description", "createdAt", "updatedAt"})
     private Farm farm;
 
     @Column(nullable = false, length = 100)

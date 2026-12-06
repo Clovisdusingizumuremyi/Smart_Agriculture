@@ -28,9 +28,11 @@ public class ReminderScheduler {
     private final FarmRepository farms;
     private final WeatherService weather;
     private final NotificationService notifications;
+    private final SubscriptionService subscriptions;
 
     public ReminderScheduler(IrrigationScheduleRepository schedules, PlantingRecordRepository plantings, FarmRepository farms,
-                             WeatherService weather, NotificationService notifications) {
+                             WeatherService weather, NotificationService notifications, SubscriptionService subscriptions) {
+        this.subscriptions = subscriptions;
         this.schedules = schedules;
         this.plantings = plantings;
         this.farms = farms;
@@ -48,7 +50,6 @@ public class ReminderScheduler {
             String msg = "Irrigation of " + f.getFarm().getName() + " / " + f.getName() + " is scheduled for "
                     + s.getScheduledAt().format(FMT) + " (" + s.getDurationMinutes() + " min).";
             notifications.notify(f.getFarm().getOwner(), NotificationType.IRRIGATION, "Upcoming irrigation", msg, "/irrigation");
-            if (f.getFarm().getManager() != null) notifications.notify(f.getFarm().getManager(), NotificationType.IRRIGATION, "Upcoming irrigation", msg, "/irrigation");
             s.setReminderSent(true);
         }
         for (IrrigationSchedule s : schedules.findByStatusAndScheduledAtBefore(ScheduleStatus.PENDING, now.minusHours(24))) {
@@ -66,9 +67,15 @@ public class ReminderScheduler {
             String msg = p.getCrop().getName() + " on " + farm.getName() + " / " + p.getField().getName()
                     + " is expected to be ready for harvest on " + p.getExpectedHarvestDate() + ".";
             notifications.notify(farm.getOwner(), NotificationType.HARVEST, "Harvest approaching", msg, "/harvests");
-            if (farm.getManager() != null) notifications.notify(farm.getManager(), NotificationType.HARVEST, "Harvest approaching", msg, "/harvests");
             p.setHarvestReminderSent(true);
         }
+    }
+
+    /** Every 6 hours: expire ended Premium subscriptions (farmer falls back to the Free plan). */
+    @Scheduled(initialDelay = 20_000, fixedDelay = 21_600_000)
+    public void expireSubscriptions() {
+        int n = subscriptions.expireOld();
+        if (n > 0) log.info("Expired {} subscription(s)", n);
     }
 
     /** Every 12 hours: weather snapshot + alerts for farms with coordinates. */

@@ -77,7 +77,6 @@ public class IrrigationService {
     public IrrigationRecord createRecord(IrrigationRecordRequest req) {
         Field f = fields.findById(req.fieldId()).orElseThrow(() -> ApiException.notFound("Field"));
         access.requireView(f);
-        if (access.currentUser().getRole() == Enums.Role.AGRI_OFFICER) throw ApiException.forbidden();
         IrrigationRecord r = new IrrigationRecord();
         r.setField(f);
         if (req.scheduleId() != null) {

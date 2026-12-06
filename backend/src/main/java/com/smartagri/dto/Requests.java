@@ -6,6 +6,8 @@ import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
+import jakarta.validation.Valid;
 
 /**
  * Validated request bodies for every module. Clients send IDs of related records,
@@ -15,14 +17,15 @@ public final class Requests {
     private Requests() {}
 
     // ---------- Authentication & users ----------
-    public record LoginRequest(@NotBlank @Email String email, @NotBlank String password) {}
+    /** "email" accepts an e-mail address or a registered phone number. */
+    public record LoginRequest(@NotBlank @Size(max = 150) String email, @NotBlank String password, Boolean rememberMe) {}
 
     public record RegisterRequest(
             @NotBlank @Size(max = 120) String fullName,
             @NotBlank @Email @Size(max = 150) String email,
             @NotBlank @Size(min = 8, max = 100, message = "must be at least 8 characters") String password,
-            @Size(max = 30) String phone,
-            @Size(max = 150) String location,
+            @NotBlank @Pattern(regexp = "\\+?[0-9 ]{9,15}", message = "enter a valid phone number") String phone,
+            @NotBlank @Size(max = 150) String location,
             @NotNull Role role) {}
 
     public record ForgotPasswordRequest(@NotBlank @Email String email) {}
@@ -56,7 +59,8 @@ public final class Requests {
             @DecimalMin("-180") @DecimalMax("180") Double longitude,
             @NotNull @DecimalMin(value = "0.01", message = "must be greater than 0") BigDecimal sizeHectares,
             @Size(max = 1000) String description,
-            Long managerId,
+            @Size(max = 120) String managerName,
+            @Size(max = 30) String managerPhone,
             Long ownerId) {}
 
     public record FieldRequest(
@@ -68,8 +72,9 @@ public final class Requests {
             @DecimalMin("0") @DecimalMax("100") Double moistureThreshold,
             @Size(max = 1000) String notes) {}
 
-    public record FarmWorkerRequest(@NotNull Long workerId, @Size(max = 80) String position,
-                                    @DecimalMin("0") BigDecimal dailyWage, LocalDate startDate) {}
+    public record FarmWorkerRequest(@NotBlank @Size(max = 120) String fullName, @Size(max = 30) String phone,
+                                    @Size(max = 80) String position, @DecimalMin("0") BigDecimal dailyWage,
+                                    LocalDate startDate, Boolean active) {}
 
     // ---------- Crops ----------
     public record CropRequest(@NotBlank @Size(max = 80) String name, @Size(max = 50) String category,
@@ -161,9 +166,19 @@ public final class Requests {
                                  @NotNull @DecimalMin(value = "0.01", message = "must be greater than 0") BigDecimal pricePerUnit,
                                  @Size(max = 150) String location, @Size(max = 1000) String description, Boolean active) {}
 
-    public record OrderRequest(@NotNull Long productId,
-                               @NotNull @DecimalMin(value = "0.01", message = "must be greater than 0") BigDecimal quantity,
-                               @Size(max = 500) String message, @Size(max = 200) String deliveryAddress) {}
+    public record CartItem(@NotNull Long productId,
+                           @NotNull @DecimalMin(value = "0.01", message = "must be greater than 0") BigDecimal quantity) {}
+
+    public record CheckoutRequest(@NotEmpty(message = "cart is empty") @Size(max = 50) List<@Valid CartItem> items,
+                                  @NotNull PaymentMethod paymentMethod,
+                                  @NotBlank @Size(max = 200) String deliveryAddress,
+                                  @Size(max = 30) String buyerPhone,
+                                  @Size(max = 500) String message) {}
+
+    /** simulateFailure lets testers try the failed-payment path of the SIMULATED payment provider. */
+    public record PayRequest(@NotNull PaymentMethod method, Boolean simulateFailure) {}
+
+    public record SubscribeRequest(@NotNull @Min(1) @Max(12) Integer months, @NotNull PaymentMethod method, Boolean simulateFailure) {}
 
     public record OrderStatusRequest(@NotNull OrderStatus status, @Size(max = 500) String response) {}
 
@@ -180,9 +195,19 @@ public final class Requests {
                                  @Size(max = 30) String season) {}
 
     // ---------- Tasks ----------
-    public record TaskRequest(@NotNull Long farmId, Long fieldId, @NotNull Long assignedToId,
+    public record TaskRequest(@NotNull Long farmId, Long fieldId, Long workerId,
+                              @Size(max = 120) String assigneeName, @Size(max = 30) String assigneePhone,
                               @NotBlank @Size(max = 150) String title, @Size(max = 1000) String description,
                               LocalDate dueDate, TaskPriority priority) {}
 
     public record TaskStatusRequest(@NotNull TaskStatus status, @Size(max = 1000) String notes) {}
+
+    // ---------- Admin ----------
+    public record SuspendRequest(@NotBlank @Size(max = 300) String reason) {}
+
+    public record SettingRequest(@NotBlank @Size(max = 50) String value) {}
+
+    public record AdvisoryRequest(@NotBlank @Size(max = 150) String title, @NotNull AdvisoryCategory category,
+                                  @Size(max = 80) String cropName, @NotBlank @Size(max = 300) String summary,
+                                  @NotBlank @Size(max = 8000) String content, Boolean published) {}
 }

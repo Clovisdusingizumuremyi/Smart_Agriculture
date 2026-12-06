@@ -1,51 +1,50 @@
-# User Manual – SmartAgri
+# User Manual – Smart Agriculture (v2)
 
 ## Getting started
-1. Open the application (e.g. http://localhost:5173).
-2. **Farmers and buyers** click *Create an account*, choose their role and fill the form. Managers, workers and officers receive their accounts from the administrator.
-3. Sign in with e-mail and password. Forgot it? Click *Forgot password?* and follow the steps.
-4. The left menu shows only the pages for your role. The bell (top right) shows unread notifications; click your name for your profile.
+1. Open the application: the **home page** explains the platform. Use **Sign Up** to create an account or **Sign In** if you have one.
+2. **Sign Up** is for **Farmers** and **Buyers**: choose your account type, fill in name (or business name), e-mail, phone, location and password.
+3. **Sign In** with your e-mail **or phone number**. Tick **Remember me** to stay signed in for 30 days on your own device.
+4. You are taken to your own area: farmers to `/farmer/dashboard`, buyers to `/buyer/dashboard`, administrators to `/admin/dashboard`. Pages of other roles are not accessible.
 
 ## Farmer
 | Task | Where | How |
 |---|---|---|
-| Register a farm | Farms → *New farm* | Name, location, size (ha), optionally manager and GPS coordinates (needed for weather) |
-| Divide into fields | Farm → *Add field* or Fields page | Area, soil, irrigation method, moisture alert threshold (%) |
-| Add workers | Farm → Workers tab → *Assign worker* | Choose a worker account, position, daily wage |
-| Plant a crop | Crops & Plantings → *New planting* | Field, crop, variety, date; expected harvest date is calculated automatically |
-| Track growth | Plantings table → activity icon | Add observations: stage, condition, height |
-| Plan irrigation | Irrigation → *Schedule* | You are reminded 24 h before; *Mark done* records the irrigation |
-| Monitor soil | Soil Monitoring | Register a sensor, connect the ESP32 (key icon shows its config) or press *Simulate reading* |
-| Weather | Weather | Select a farm: current weather, 7-day forecast and advice |
-| Inputs | Fertilizers & Pesticides | Register product → *Purchase* (adds stock and expense) → *Record application* |
-| Report a problem | Pests & Diseases → *Report problem* | Then open the report to upload a photo and record treatments |
-| AI check | AI Disease Detection | Upload a clear leaf photo → *Analyse*. Results are guidance only |
-| Harvest | Harvests → *Record harvest* | Quantity and grade; compare expected vs actual in the charts |
-| Sell | Marketplace → *List product*; Orders → Accept / Reject / *Mark delivered* | Delivered orders create sales automatically |
-| Money | Finance (expenses, profit), Sales (direct sales) | Filter by dates/farm; daily, monthly or seasonal view |
-| Reports | Reports → *Print / Save as PDF* | |
-
-## Farm Manager
-Same farm operations as the farmer on the farms you manage (fields, plantings, irrigation, inputs, harvests, tasks). Assign tasks under **Tasks → Assign task**.
-
-## Farm Worker
-**Tasks**: ▶ to start, ✓ to complete (describe what you did). You can also record irrigation, growth observations, input applications and report pests/diseases on your farms.
-
-## Agricultural Officer
-**Pests & Diseases** → open a report → *Review & guide*: set status and write guidance (farmer is notified). Dashboards and Reports show all farms (read-only).
+| Register farms & fields | Farms → *New farm*; open a farm → *Add field* | Location, size, optional GPS (needed for weather) and on-site manager name/phone |
+| Record farm workers | Farms → open farm → **Farm staff** → *Add worker* | Name, phone, position, wage – no account needed |
+| Assign & follow tasks | Tasks & Workers → *New task* | Pick a worker (or type a name/phone); mark ▶ in progress and ✓ done with notes |
+| Crops & growth | Crops & Plantings | Record plantings; activity icon → growth observations |
+| Irrigation & soil | Irrigation; Soil Monitoring | Schedules and records; sensors with alerts below the moisture threshold |
+| Weather | Weather | Forecast and farming advice per farm |
+| Fertilizers & pesticides | Fertilizers & Pesticides | Stock, purchases, applications, low-stock alerts |
+| Pests & diseases | Pests & Diseases; AI Disease Detection | Report with photos; the advisory team (admin) replies with guidance. AI results are assistance only |
+| Advisory | Advisory | Read crop guides, fertilizer guidance, pest/disease information and seasonal tips |
+| Sell | My Products → *List product*; Orders → Accept / Reject / *Mark delivered* | Buyers pay online (test mode) or cash on delivery; delivered orders create sales automatically |
+| Money | Finance, Sales, Reports | Expenses, revenue, marketplace fees and profit |
+| Subscription | Subscription | Free plan limits, usage, upgrade to Premium (test payment) |
 
 ## Buyer
-**Marketplace** → *Request* on a product → quantity and message. Follow status in **Orders**; you may cancel while pending/accepted.
+Top menu: **Home · Marketplace · My Orders · Cart · Notifications · Profile · Logout**.
+1. **Marketplace**: search, filter by category and location, sort by price; click a product to see details and the farmer.
+2. **Add to cart**, then **Cart → Place order** (choose delivery address and payment method). Products from several farmers become separate orders.
+3. **My Orders**: when the farmer accepts, click **Pay** (test mode – no real money) or pay cash on delivery. Follow the status until *Completed*. Your purchase history stays here.
 
 ## Administrator
-**Users**: create accounts for any role, edit, activate/deactivate (power icon), delete. **Audit Logs**: who did what and when. Dashboard shows platform-wide statistics.
+| Area | What you can do |
+|---|---|
+| Dashboard | Users, farmers, buyers, farms, listings, orders, revenue, subscriptions, recent activity |
+| Farmers & Buyers | Create users (including other admins), edit, activate/deactivate, **suspend** with a reason, reinstate, delete |
+| Registered Farms, Disease Reports | View all farms; review disease reports and give guidance |
+| Advisory Content | Write, publish or hide guides (farmers are notified of new articles) |
+| Products, Orders | Hide inappropriate listings; follow all orders, payments and commissions |
+| Subscriptions & Payments | Revenue from Premium and commissions; payment and subscription lists |
+| Settings | Commission %, Premium price, Free-plan limits |
+| Security & Activity | Audit log: logins, failed logins, changes |
 
 ## Troubleshooting
 | Message | Meaning / fix |
 |---|---|
-| “Cannot reach the server” | Backend not running – start it (see README) |
-| “Session expired” | Sign in again |
-| “AI service is offline” | Start the AI service (`python -m uvicorn main:app --port 8000`) |
-| “Add latitude and longitude…” | Edit the farm and add GPS coordinates |
-| “…would exceed the farm size” | Total field area must not exceed the farm size |
-| “Insufficient stock” | Purchase more of that input first |
+| “Cannot reach the server” | Backend not running |
+| “This account is suspended” | Contact the administrator |
+| “The Free plan allows …” | Upgrade to Premium on the Subscription page, or remove/hide older records |
+| “You can pay once the farmer has accepted the order” | Wait for the farmer to accept |
+| “AI service is offline” | Start the AI service |

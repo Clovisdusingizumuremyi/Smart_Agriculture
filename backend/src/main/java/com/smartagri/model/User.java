@@ -35,6 +35,17 @@ public class User extends BaseEntity {
     @Column(nullable = false)
     private boolean active = true;
 
+    /** Suspension blocks login without deactivating the account (e.g. policy violation). */
+    @Column(nullable = false)
+    private boolean suspended = false;
+
+    @Column(name = "suspension_reason", length = 300)
+    private String suspensionReason;
+
+    /** Role the user had before the 3-role restructuring (FARM_MANAGER, FARM_WORKER, AGRI_OFFICER), if any. */
+    @Column(name = "legacy_role", length = 20)
+    private String legacyRole;
+
     @Column(name = "last_login_at")
     private LocalDateTime lastLoginAt;
 }

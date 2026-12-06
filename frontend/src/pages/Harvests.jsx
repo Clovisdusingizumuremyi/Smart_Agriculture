@@ -10,7 +10,7 @@ import { date, num, today } from '../utils/format';
 
 export default function Harvests() {
   const { hasRole } = useAuth();
-  const canEdit = hasRole('ADMIN', 'FARMER', 'FARM_MANAGER');
+  const canEdit = hasRole('ADMIN', 'FARMER');
   const harvests = useApi('/harvests', { initial: [] });
   const report = useApi('/harvests/report');
   const plantings = useApi('/plantings', { initial: [] });

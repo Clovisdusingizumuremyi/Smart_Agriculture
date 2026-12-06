@@ -28,13 +28,18 @@ public class UserController {
     @PreAuthorize("hasRole('ADMIN')")
     public List<User> all() { return users.all(); }
 
-    /** Directory for selection lists (owners, managers, workers). */
+    /** Directory used by the admin when assigning a farm to a farmer. */
     @GetMapping("/users/directory")
-    @PreAuthorize("hasAnyRole('ADMIN','FARMER','FARM_MANAGER')")
-    public List<User> byRole(@RequestParam Role role) {
-        if (role != Role.FARM_MANAGER && role != Role.FARM_WORKER && role != Role.FARMER) return List.of();
-        return users.byRole(role);
-    }
+    @PreAuthorize("hasRole('ADMIN')")
+    public List<User> byRole(@RequestParam("role") Role role) { return users.byRole(role); }
+
+    @PatchMapping("/users/{id}/suspend")
+    @PreAuthorize("hasRole('ADMIN')")
+    public User suspend(@PathVariable("id") Long id, @Valid @RequestBody com.smartagri.dto.Requests.SuspendRequest req) { return users.suspend(id, req.reason()); }
+
+    @PatchMapping("/users/{id}/reinstate")
+    @PreAuthorize("hasRole('ADMIN')")
+    public User reinstate(@PathVariable("id") Long id) { return users.reinstate(id); }
 
     @PostMapping("/users")
     @PreAuthorize("hasRole('ADMIN')")
@@ -43,16 +48,16 @@ public class UserController {
 
     @PutMapping("/users/{id}")
     @PreAuthorize("hasRole('ADMIN')")
-    public User update(@PathVariable Long id, @Valid @RequestBody UserAdminRequest req) { return users.update(id, req); }
+    public User update(@PathVariable("id") Long id, @Valid @RequestBody UserAdminRequest req) { return users.update(id, req); }
 
     @PatchMapping("/users/{id}/active")
     @PreAuthorize("hasRole('ADMIN')")
-    public User setActive(@PathVariable Long id, @RequestParam boolean value) { return users.setActive(id, value); }
+    public User setActive(@PathVariable("id") Long id, @RequestParam("value") boolean value) { return users.setActive(id, value); }
 
     @DeleteMapping("/users/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable Long id) { users.delete(id); }
+    public void delete(@PathVariable("id") Long id) { users.delete(id); }
 
     @GetMapping("/audit-logs")
     @PreAuthorize("hasRole('ADMIN')")

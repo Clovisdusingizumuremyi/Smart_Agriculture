@@ -40,6 +40,10 @@ public class Sale extends BaseEntity {
     @Column(name = "total_amount", nullable = false, precision = 14, scale = 2)
     private BigDecimal totalAmount;
 
+    /** Platform commission deducted for marketplace sales (0 for direct sales). */
+    @Column(name = "commission_amount", precision = 14, scale = 2)
+    private BigDecimal commissionAmount;
+
     @Column(name = "sale_date", nullable = false)
     private LocalDate saleDate;
 

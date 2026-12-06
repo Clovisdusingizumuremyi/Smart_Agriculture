@@ -18,7 +18,7 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api")
-@PreAuthorize("!hasRole('BUYER')")
+@PreAuthorize("hasAnyRole('ADMIN','FARMER')")
 public class DiseaseController {
     private final DiseaseService diseases;
     private final AiService ai;
@@ -34,39 +34,39 @@ public class DiseaseController {
     public List<DiseaseReport> list() { return diseases.list(); }
 
     @GetMapping("/diseases/{id}")
-    public DiseaseReport get(@PathVariable Long id) { return diseases.get(id); }
+    public DiseaseReport get(@PathVariable("id") Long id) { return diseases.get(id); }
 
     @PostMapping("/diseases")
     @ResponseStatus(HttpStatus.CREATED)
     public DiseaseReport create(@Valid @RequestBody DiseaseReportRequest req) { return diseases.create(req); }
 
     @PutMapping("/diseases/{id}")
-    public DiseaseReport update(@PathVariable Long id, @Valid @RequestBody DiseaseReportRequest req) { return diseases.update(id, req); }
+    public DiseaseReport update(@PathVariable("id") Long id, @Valid @RequestBody DiseaseReportRequest req) { return diseases.update(id, req); }
 
     @DeleteMapping("/diseases/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable Long id) { diseases.delete(id); }
+    public void delete(@PathVariable("id") Long id) { diseases.delete(id); }
 
     @PostMapping(value = "/diseases/{id}/image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public DiseaseReport upload(@PathVariable Long id, @RequestParam("file") MultipartFile file) { return diseases.uploadImage(id, file); }
+    public DiseaseReport upload(@PathVariable("id") Long id, @RequestParam("file") MultipartFile file) { return diseases.uploadImage(id, file); }
 
     @PutMapping("/diseases/{id}/review")
-    @PreAuthorize("hasAnyRole('AGRI_OFFICER','ADMIN')")
-    public DiseaseReport review(@PathVariable Long id, @Valid @RequestBody ReviewRequest req) { return diseases.review(id, req); }
+    @PreAuthorize("hasRole('ADMIN')")
+    public DiseaseReport review(@PathVariable("id") Long id, @Valid @RequestBody ReviewRequest req) { return diseases.review(id, req); }
 
     @PatchMapping("/diseases/{id}/status")
-    public DiseaseReport status(@PathVariable Long id, @Valid @RequestBody StatusRequest req) { return diseases.setStatus(id, req.status()); }
+    public DiseaseReport status(@PathVariable("id") Long id, @Valid @RequestBody StatusRequest req) { return diseases.setStatus(id, req.status()); }
 
     @GetMapping("/diseases/{id}/treatments")
-    public List<Treatment> treatments(@PathVariable Long id) { return diseases.treatments(id); }
+    public List<Treatment> treatments(@PathVariable("id") Long id) { return diseases.treatments(id); }
 
     @PostMapping("/diseases/{id}/treatments")
     @ResponseStatus(HttpStatus.CREATED)
-    public Treatment addTreatment(@PathVariable Long id, @Valid @RequestBody TreatmentRequest req) { return diseases.addTreatment(id, req); }
+    public Treatment addTreatment(@PathVariable("id") Long id, @Valid @RequestBody TreatmentRequest req) { return diseases.addTreatment(id, req); }
 
     // ----- AI disease detection -----
     @PostMapping(value = "/ai/predict", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public DiseasePrediction predict(@RequestParam("file") MultipartFile file, @RequestParam(required = false) Long reportId) {
+    public DiseasePrediction predict(@RequestParam("file") MultipartFile file, @RequestParam(name = "reportId", required = false) Long reportId) {
         return ai.predict(file, reportId);
     }
 
@@ -78,7 +78,7 @@ public class DiseaseController {
 
     /** Protected image download - the caller must be allowed to see the report or prediction using it. */
     @GetMapping("/files/{name:[a-f0-9-]+\\.(?:jpg|png|webp)}")
-    public ResponseEntity<Resource> file(@PathVariable String name) {
+    public ResponseEntity<Resource> file(@PathVariable("name") String name) {
         try {
             diseases.requireImageAccess(name);
         } catch (ApiException notInReports) {

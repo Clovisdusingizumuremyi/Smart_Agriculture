@@ -85,8 +85,8 @@ class ApiIntegrationTest {
     void farmerSeesOnlyOwnFarms() throws Exception {
         mvc.perform(get("/api/farms").header("Authorization", token("farmer2")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(1)))
-                .andExpect(jsonPath("$[0].name").value("Rwasave Gardens"));
+                .andExpect(jsonPath("$[*].owner.email", everyItem(is("farmer2@smartagri.rw"))))
+                .andExpect(jsonPath("$[*].name", hasItem("Rwasave Gardens")));
     }
 
     @Test // TC-09
@@ -135,5 +135,110 @@ class ApiIntegrationTest {
         JsonNode n = json.readTree(body);
         org.junit.jupiter.api.Assertions.assertEquals(
                 n.get("totalRevenue").decimalValue().subtract(n.get("totalExpenses").decimalValue()).compareTo(n.get("profit").decimalValue()), 0);
+    }
+
+    // ------------------------------------------------------------------ 3-role restructuring & business model
+    @Test // TC-14
+    void retiredRolesCannotRegister() throws Exception {
+        mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"fullName\":\"X\",\"email\":\"m@test.rw\",\"password\":\"Password@123\",\"phone\":\"0788000111\",\"location\":\"Musanze\",\"role\":\"FARM_MANAGER\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test // TC-15
+    void loginReturnsRoleDashboardAndAcceptsPhone() throws Exception {
+        String phone = json.readTree(mvc.perform(get("/api/auth/me").header("Authorization", token("buyer")))
+                .andReturn().getResponse().getContentAsString()).get("phone").asText();
+        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + phone + "\",\"password\":\"Password@123\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.role").value("BUYER"))
+                .andExpect(jsonPath("$.dashboard").value("/buyer/dashboard"));
+    }
+
+    @Test // TC-16
+    void onlyAdminReachesAdminApis() throws Exception {
+        mvc.perform(get("/api/admin/revenue").header("Authorization", token("farmer"))).andExpect(status().isForbidden());
+        mvc.perform(get("/api/admin/revenue").header("Authorization", token("buyer"))).andExpect(status().isForbidden());
+        mvc.perform(get("/api/admin/revenue").header("Authorization", token("admin"))).andExpect(status().isOk());
+        mvc.perform(get("/api/dashboard").header("Authorization", token("admin")))
+                .andExpect(jsonPath("$.totalBuyers").exists()).andExpect(jsonPath("$.platformRevenue").exists());
+    }
+
+    @Test // TC-17
+    void buyerCannotUseFarmerApis() throws Exception {
+        String b = token("buyer");
+        mvc.perform(get("/api/plantings").header("Authorization", b)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/expenses").header("Authorization", b)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/irrigation/schedules").header("Authorization", b)).andExpect(status().isForbidden());
+    }
+
+    @Test // TC-18
+    void cartCheckoutPaymentAndCommissionFlow() throws Exception {
+        String buyer = token("buyer"), farmer = token("farmer");
+        JsonNode products = json.readTree(mvc.perform(get("/api/products/market").header("Authorization", buyer))
+                .andReturn().getResponse().getContentAsString());
+        long productId = -1;
+        for (JsonNode p : products) if (p.get("farmer").get("fullName").asText().equals("Jean Habimana")) { productId = p.get("id").asLong(); break; }
+        String checkout = mvc.perform(post("/api/orders/checkout").header("Authorization", buyer).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"items\":[{\"productId\":" + productId + ",\"quantity\":10}],\"paymentMethod\":\"MOBILE_MONEY\",\"deliveryAddress\":\"Kigali\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$[0].status").value("PENDING"))
+                .andExpect(jsonPath("$[0].commissionAmount").isNumber())
+                .andReturn().getResponse().getContentAsString();
+        long orderId = json.readTree(checkout).get(0).get("id").asLong();
+        // cannot pay before acceptance
+        mvc.perform(post("/api/orders/" + orderId + "/pay").header("Authorization", buyer).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"method\":\"MOBILE_MONEY\"}")).andExpect(status().isBadRequest());
+        mvc.perform(patch("/api/orders/" + orderId + "/status").header("Authorization", farmer).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"status\":\"ACCEPTED\"}")).andExpect(status().isOk());
+        // cannot complete before payment
+        mvc.perform(patch("/api/orders/" + orderId + "/status").header("Authorization", farmer).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"status\":\"COMPLETED\"}")).andExpect(status().isBadRequest());
+        mvc.perform(post("/api/orders/" + orderId + "/pay").header("Authorization", buyer).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"method\":\"MOBILE_MONEY\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.payment.simulated").value(true))
+                .andExpect(jsonPath("$.payment.provider").value("SIMULATED"))
+                .andExpect(jsonPath("$.order.paymentStatus").value("PAID"));
+        mvc.perform(patch("/api/orders/" + orderId + "/status").header("Authorization", farmer).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"status\":\"COMPLETED\"}")).andExpect(status().isOk());
+        mvc.perform(get("/api/sales").header("Authorization", farmer))
+                .andExpect(jsonPath("$[?(@.orderId == " + orderId + ")].commissionAmount").isNotEmpty());
+        // another farmer cannot see this order
+        mvc.perform(get("/api/orders/" + orderId).header("Authorization", token("farmer2"))).andExpect(status().isForbidden());
+    }
+
+    @Test // TC-19
+    void freePlanLimitsFarms() throws Exception {
+        String f2 = token("farmer2"); // Free plan, 1 farm in demo data, limit 2
+        String body = "{\"name\":\"Plot %s\",\"location\":\"Huye\",\"sizeHectares\":1}";
+        mvc.perform(post("/api/farms").header("Authorization", f2).contentType(MediaType.APPLICATION_JSON).content(body.formatted("B")))
+                .andExpect(status().isCreated());
+        mvc.perform(post("/api/farms").header("Authorization", f2).contentType(MediaType.APPLICATION_JSON).content(body.formatted("C")))
+                .andExpect(status().isPaymentRequired())
+                .andExpect(jsonPath("$.message", containsString("Upgrade to Premium")));
+    }
+
+    @Test // TC-20
+    void suspendedUserCannotLogIn() throws Exception {
+        String admin = token("admin");
+        long id = json.readTree(mvc.perform(get("/api/auth/me").header("Authorization", token("buyer2")))
+                .andReturn().getResponse().getContentAsString()).get("id").asLong();
+        mvc.perform(patch("/api/users/" + id + "/suspend").header("Authorization", admin).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"reason\":\"Test suspension\"}")).andExpect(status().isOk());
+        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"buyer2@smartagri.rw\",\"password\":\"Password@123\"}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(patch("/api/users/" + id + "/reinstate").header("Authorization", admin)).andExpect(status().isOk());
+    }
+
+    @Test // TC-21
+    void advisoryPublishedByAdminReadByFarmer() throws Exception {
+        mvc.perform(post("/api/advisory").header("Authorization", token("farmer")).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"title\":\"x\",\"category\":\"GENERAL\",\"summary\":\"s\",\"content\":\"c\"}")).andExpect(status().isForbidden());
+        mvc.perform(get("/api/advisory").header("Authorization", token("farmer"))).andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(greaterThan(0))));
+        mvc.perform(get("/api/advisory").header("Authorization", token("buyer"))).andExpect(status().isForbidden());
     }
 }

@@ -28,80 +28,80 @@ public class IrrigationController {
 
     // ----- Irrigation -----
     @GetMapping("/irrigation/schedules")
-    @PreAuthorize("!hasRole('BUYER')")
+    @PreAuthorize("hasAnyRole('ADMIN','FARMER')")
     public List<IrrigationSchedule> schedules() { return irrigation.schedules(); }
 
     @PostMapping("/irrigation/schedules")
-    @PreAuthorize("hasAnyRole('ADMIN','FARMER','FARM_MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN','FARMER')")
     @ResponseStatus(HttpStatus.CREATED)
     public IrrigationSchedule createSchedule(@Valid @RequestBody IrrigationScheduleRequest req) { return irrigation.createSchedule(req); }
 
     @PutMapping("/irrigation/schedules/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN','FARMER','FARM_MANAGER')")
-    public IrrigationSchedule updateSchedule(@PathVariable Long id, @Valid @RequestBody IrrigationScheduleRequest req) {
+    @PreAuthorize("hasAnyRole('ADMIN','FARMER')")
+    public IrrigationSchedule updateSchedule(@PathVariable("id") Long id, @Valid @RequestBody IrrigationScheduleRequest req) {
         return irrigation.updateSchedule(id, req);
     }
 
     @DeleteMapping("/irrigation/schedules/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN','FARMER','FARM_MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN','FARMER')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteSchedule(@PathVariable Long id) { irrigation.deleteSchedule(id); }
+    public void deleteSchedule(@PathVariable("id") Long id) { irrigation.deleteSchedule(id); }
 
     @GetMapping("/irrigation/records")
-    @PreAuthorize("!hasRole('BUYER')")
+    @PreAuthorize("hasAnyRole('ADMIN','FARMER')")
     public List<IrrigationRecord> records() { return irrigation.records(); }
 
     @PostMapping("/irrigation/records")
-    @PreAuthorize("hasAnyRole('ADMIN','FARMER','FARM_MANAGER','FARM_WORKER')")
+    @PreAuthorize("hasAnyRole('ADMIN','FARMER')")
     @ResponseStatus(HttpStatus.CREATED)
     public IrrigationRecord createRecord(@Valid @RequestBody IrrigationRecordRequest req) { return irrigation.createRecord(req); }
 
     @DeleteMapping("/irrigation/records/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN','FARMER','FARM_MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN','FARMER')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteRecord(@PathVariable Long id) { irrigation.deleteRecord(id); }
+    public void deleteRecord(@PathVariable("id") Long id) { irrigation.deleteRecord(id); }
 
     @GetMapping("/irrigation/summary")
-    @PreAuthorize("!hasRole('BUYER')")
+    @PreAuthorize("hasAnyRole('ADMIN','FARMER')")
     public Map<String, Object> summary() { return irrigation.summary(); }
 
     // ----- Sensors (IoT) -----
     @GetMapping("/sensors")
-    @PreAuthorize("!hasRole('BUYER')")
+    @PreAuthorize("hasAnyRole('ADMIN','FARMER')")
     public List<Sensor> sensors() { return sensors.list(); }
 
     @PostMapping("/sensors")
-    @PreAuthorize("hasAnyRole('ADMIN','FARMER','FARM_MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN','FARMER')")
     @ResponseStatus(HttpStatus.CREATED)
     public Sensor createSensor(@Valid @RequestBody SensorRequest req) { return sensors.create(req); }
 
     @PutMapping("/sensors/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN','FARMER','FARM_MANAGER')")
-    public Sensor updateSensor(@PathVariable Long id, @Valid @RequestBody SensorRequest req) { return sensors.update(id, req); }
+    @PreAuthorize("hasAnyRole('ADMIN','FARMER')")
+    public Sensor updateSensor(@PathVariable("id") Long id, @Valid @RequestBody SensorRequest req) { return sensors.update(id, req); }
 
     @PostMapping("/sensors/{id}/regenerate-key")
-    @PreAuthorize("hasAnyRole('ADMIN','FARMER','FARM_MANAGER')")
-    public Sensor regenerate(@PathVariable Long id) { return sensors.regenerateKey(id); }
+    @PreAuthorize("hasAnyRole('ADMIN','FARMER')")
+    public Sensor regenerate(@PathVariable("id") Long id) { return sensors.regenerateKey(id); }
 
     @DeleteMapping("/sensors/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN','FARMER','FARM_MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN','FARMER')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteSensor(@PathVariable Long id) { sensors.delete(id); }
+    public void deleteSensor(@PathVariable("id") Long id) { sensors.delete(id); }
 
     @GetMapping("/sensors/{id}/readings")
-    @PreAuthorize("!hasRole('BUYER')")
-    public List<SoilReading> readings(@PathVariable Long id) { return sensors.readings(id); }
+    @PreAuthorize("hasAnyRole('ADMIN','FARMER')")
+    public List<SoilReading> readings(@PathVariable("id") Long id) { return sensors.readings(id); }
 
     @GetMapping("/fields/{id}/readings")
-    @PreAuthorize("!hasRole('BUYER')")
-    public List<SoilReading> fieldReadings(@PathVariable Long id, @RequestParam(defaultValue = "72") int hours) {
+    @PreAuthorize("hasAnyRole('ADMIN','FARMER')")
+    public List<SoilReading> fieldReadings(@PathVariable("id") Long id, @RequestParam(name = "hours", defaultValue = "72") int hours) {
         return sensors.fieldReadings(id, Math.min(Math.max(hours, 1), 24 * 90));
     }
 
     /** SIMULATED sensor mode for demos without hardware. */
     @PostMapping("/sensors/{id}/simulate")
-    @PreAuthorize("hasAnyRole('ADMIN','FARMER','FARM_MANAGER')")
-    public List<SoilReading> simulate(@PathVariable Long id, @RequestParam(defaultValue = "1") int count) {
+    @PreAuthorize("hasAnyRole('ADMIN','FARMER')")
+    public List<SoilReading> simulate(@PathVariable("id") Long id, @RequestParam(name = "count", defaultValue = "1") int count) {
         return sensors.simulate(id, count);
     }
 
@@ -116,6 +116,6 @@ public class IrrigationController {
 
     // ----- Weather -----
     @GetMapping("/weather/farm/{farmId}")
-    @PreAuthorize("!hasRole('BUYER')")
-    public Map<String, Object> weather(@PathVariable Long farmId) { return weather.forFarm(farmId); }
+    @PreAuthorize("hasAnyRole('ADMIN','FARMER')")
+    public Map<String, Object> weather(@PathVariable("farmId") Long farmId) { return weather.forFarm(farmId); }
 }

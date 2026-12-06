@@ -6,8 +6,8 @@ import com.smartagri.model.Farm;
 import com.smartagri.model.Field;
 import com.smartagri.model.User;
 import com.smartagri.repository.FarmRepository;
-import com.smartagri.repository.FarmWorkerRepository;
 import com.smartagri.security.UserPrincipal;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -17,47 +17,37 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
- * Central data-ownership rules (row-level access control).
+ * Central data-ownership rules (row-level access control) for the three platform roles.
  * <ul>
- *   <li>ADMIN and AGRI_OFFICER can see every farm (officers are read-only for farm data).</li>
- *   <li>FARMER sees farms they own; FARM_MANAGER sees farms they manage;
- *       FARM_WORKER sees farms they are assigned to.</li>
- *   <li>Only ADMIN, the owner and the farm's manager can modify farm operation data.</li>
+ *   <li>ADMIN sees and may manage all farm data (platform supervision).</li>
+ *   <li>FARMER sees and manages only the farms they own and the records under them.</li>
+ *   <li>BUYER has no access to farm data (enforced here and with @PreAuthorize on the controllers).</li>
  * </ul>
  */
 @Service
 public class AccessService {
     private final FarmRepository farms;
-    private final FarmWorkerRepository farmWorkers;
 
-    public AccessService(FarmRepository farms, FarmWorkerRepository farmWorkers) {
-        this.farms = farms;
-        this.farmWorkers = farmWorkers;
-    }
+    public AccessService(FarmRepository farms) { this.farms = farms; }
 
     public User currentUser() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null || !(auth.getPrincipal() instanceof UserPrincipal p)) {
-            throw new ApiException(org.springframework.http.HttpStatus.UNAUTHORIZED, "Authentication required");
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "Authentication required");
         }
         return p.getUser();
     }
 
-    public boolean seesAllFarms(User u) {
-        return u.getRole() == Role.ADMIN || u.getRole() == Role.AGRI_OFFICER;
-    }
+    public boolean isAdmin(User u) { return u.getRole() == Role.ADMIN; }
 
-    /** IDs of farms visible to the user. Only call when {@link #seesAllFarms} is false. */
+    public boolean seesAllFarms(User u) { return isAdmin(u); }
+
+    /** IDs of farms visible to the user. Only meaningful when {@link #seesAllFarms} is false. */
     public List<Long> visibleFarmIds(User u) {
-        return switch (u.getRole()) {
-            case FARMER -> farms.idsOwnedBy(u.getId());
-            case FARM_MANAGER -> farms.idsManagedBy(u.getId());
-            case FARM_WORKER -> farmWorkers.farmIdsForWorker(u.getId());
-            default -> List.of();
-        };
+        return u.getRole() == Role.FARMER ? farms.idsOwnedBy(u.getId()) : List.of();
     }
 
-    /** Runs the "all" query for global roles, otherwise the farm-scoped query (empty-safe). */
+    /** Runs the "all" query for admins, otherwise the farm-scoped query (empty-safe). */
     public <T> List<T> scoped(Supplier<List<T>> all, Function<List<Long>, List<T>> byFarmIds) {
         User u = currentUser();
         if (seesAllFarms(u)) return all.get();
@@ -65,45 +55,28 @@ public class AccessService {
         return ids.isEmpty() ? new ArrayList<>() : byFarmIds.apply(ids);
     }
 
-    /** Farmer IDs whose financial/stock data the user may see; null means "all". */
+    /** Farmer IDs whose stock/financial data the user may see; null means "all" (admin). */
     public List<Long> visibleOwnerIds(User u) {
-        if (seesAllFarms(u)) return null;
-        if (u.getRole() == Role.FARMER) return List.of(u.getId());
-        List<Long> farmIds = visibleFarmIds(u);
-        return farmIds.isEmpty() ? List.of() : farms.ownerIdsOf(farmIds);
+        if (isAdmin(u)) return null;
+        return u.getRole() == Role.FARMER ? List.of(u.getId()) : List.of();
     }
 
-    public boolean canView(Farm farm) {
-        User u = currentUser();
-        return seesAllFarms(u) || isOwner(u, farm) || isManager(u, farm)
-                || (u.getRole() == Role.FARM_WORKER && farmWorkers.existsByFarmIdAndWorkerIdAndActiveTrue(farm.getId(), u.getId()));
-    }
+    public boolean canView(Farm farm) { return canManage(farm); }
 
     public boolean canManage(Farm farm) {
         User u = currentUser();
-        return u.getRole() == Role.ADMIN || isOwner(u, farm) || isManager(u, farm);
+        return isAdmin(u) || (farm.getOwner() != null && Objects.equals(farm.getOwner().getId(), u.getId()));
     }
 
     public void requireView(Farm farm) { if (!canView(farm)) throw ApiException.forbidden(); }
     public void requireManage(Farm farm) { if (!canManage(farm)) throw ApiException.forbidden(); }
     public void requireView(Field field) { requireView(field.getFarm()); }
     public void requireManage(Field field) { requireManage(field.getFarm()); }
-
-    /** Only the owner (or admin) may change ownership-level data such as deleting a farm. */
-    public void requireOwner(Farm farm) {
-        User u = currentUser();
-        if (!(u.getRole() == Role.ADMIN || isOwner(u, farm))) throw ApiException.forbidden();
-    }
+    public void requireOwner(Farm farm) { requireManage(farm); }
 
     /** Owner-scoped records (inputs, products, finance). */
     public void requireOwnerData(User owner) {
         User u = currentUser();
-        if (u.getRole() == Role.ADMIN || Objects.equals(u.getId(), owner.getId())) return;
-        List<Long> owners = visibleOwnerIds(u);
-        boolean manager = u.getRole() == Role.FARM_MANAGER && owners != null && owners.contains(owner.getId());
-        if (!manager) throw ApiException.forbidden();
+        if (!isAdmin(u) && !Objects.equals(u.getId(), owner.getId())) throw ApiException.forbidden();
     }
-
-    private boolean isOwner(User u, Farm f) { return f.getOwner() != null && Objects.equals(f.getOwner().getId(), u.getId()); }
-    private boolean isManager(User u, Farm f) { return f.getManager() != null && Objects.equals(f.getManager().getId(), u.getId()); }
 }

@@ -10,32 +10,29 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Objects;
 
+/**
+ * Farm task management inside the farmer's account. Tasks are assigned to people working on the farm
+ * (farm staff records or a typed-in name/contact) - they do not need platform accounts.
+ */
 @Service
 public class TaskService {
     private final TaskRepository tasks;
     private final FarmRepository farms;
     private final FieldRepository fields;
-    private final UserRepository users;
     private final FarmWorkerRepository farmWorkers;
     private final AccessService access;
-    private final NotificationService notifications;
 
-    public TaskService(TaskRepository tasks, FarmRepository farms, FieldRepository fields, UserRepository users,
-                       FarmWorkerRepository farmWorkers, AccessService access, NotificationService notifications) {
+    public TaskService(TaskRepository tasks, FarmRepository farms, FieldRepository fields,
+                       FarmWorkerRepository farmWorkers, AccessService access) {
         this.tasks = tasks;
         this.farms = farms;
         this.fields = fields;
-        this.users = users;
         this.farmWorkers = farmWorkers;
         this.access = access;
-        this.notifications = notifications;
     }
 
     public List<Task> list() {
-        User me = access.currentUser();
-        if (me.getRole() == Role.FARM_WORKER) return tasks.findByAssignedToIdOrderByCreatedAtDesc(me.getId());
         return access.scoped(tasks::findAllByOrderByCreatedAtDesc, tasks::findByFarmIdInOrderByCreatedAtDesc);
     }
 
@@ -44,10 +41,7 @@ public class TaskService {
         Task t = new Task();
         t.setCreatedBy(access.currentUser());
         apply(t, req);
-        tasks.save(t);
-        notifications.notify(t.getAssignedTo(), NotificationType.TASK, "New task assigned",
-                "\"" + t.getTitle() + "\" on " + t.getFarm().getName() + (t.getDueDate() != null ? ", due " + t.getDueDate() : ""), "/tasks");
-        return t;
+        return tasks.save(t);
     }
 
     @Transactional
@@ -65,20 +59,14 @@ public class TaskService {
         tasks.delete(t);
     }
 
-    /** Assignees update progress; managers/owners may also change status. */
+    /** Progress updates are recorded by the farmer (e.g. after the worker reports back). */
     @Transactional
     public Task updateStatus(Long id, TaskStatusRequest req) {
         Task t = get(id);
-        User me = access.currentUser();
-        boolean assignee = Objects.equals(t.getAssignedTo().getId(), me.getId());
-        if (!assignee) access.requireManage(t.getFarm());
+        access.requireManage(t.getFarm());
         t.setStatus(req.status());
         if (req.notes() != null) t.setCompletionNotes(req.notes());
-        if (req.status() == TaskStatus.DONE) {
-            t.setCompletedAt(LocalDateTime.now());
-            notifications.notify(t.getCreatedBy(), NotificationType.TASK, "Task completed",
-                    me.getFullName() + " completed \"" + t.getTitle() + "\".", "/tasks");
-        }
+        t.setCompletedAt(req.status() == TaskStatus.DONE ? LocalDateTime.now() : null);
         return t;
     }
 
@@ -87,18 +75,26 @@ public class TaskService {
     private void apply(Task t, TaskRequest req) {
         Farm farm = farms.findById(req.farmId()).orElseThrow(() -> ApiException.notFound("Farm"));
         access.requireManage(farm);
-        User assignee = users.findById(req.assignedToId()).orElseThrow(() -> ApiException.notFound("Assignee"));
-        boolean validAssignee = (assignee.getRole() == Role.FARM_WORKER && farmWorkers.existsByFarmIdAndWorkerIdAndActiveTrue(farm.getId(), assignee.getId()))
-                || (farm.getManager() != null && farm.getManager().getId().equals(assignee.getId()));
-        if (!validAssignee) throw ApiException.badRequest("Tasks can only be assigned to the farm's workers or its manager");
         Field field = null;
         if (req.fieldId() != null) {
             field = fields.findById(req.fieldId()).orElseThrow(() -> ApiException.notFound("Field"));
             if (!field.getFarm().getId().equals(farm.getId())) throw ApiException.badRequest("Field does not belong to this farm");
         }
+        FarmWorker worker = null;
+        String name = req.assigneeName();
+        String phone = req.assigneePhone();
+        if (req.workerId() != null) {
+            worker = farmWorkers.findById(req.workerId()).orElseThrow(() -> ApiException.notFound("Worker"));
+            if (!worker.getFarm().getId().equals(farm.getId())) throw ApiException.badRequest("This worker is not on the selected farm");
+            name = worker.getFullName();
+            if (phone == null || phone.isBlank()) phone = worker.getPhone();
+        }
+        if (name == null || name.isBlank()) throw ApiException.badRequest("Choose a worker or enter the name of the person doing the task");
         t.setFarm(farm);
         t.setField(field);
-        t.setAssignedTo(assignee);
+        t.setWorker(worker);
+        t.setAssigneeName(name.trim());
+        t.setAssigneePhone(phone);
         t.setTitle(req.title().trim());
         t.setDescription(req.description());
         t.setDueDate(req.dueDate());

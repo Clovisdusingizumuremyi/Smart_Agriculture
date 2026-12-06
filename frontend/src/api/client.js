@@ -3,9 +3,19 @@ import axios from 'axios';
 const TOKEN_KEY = 'smartagri_token';
 
 export const storage = {
-  get() { try { return localStorage.getItem(TOKEN_KEY); } catch { return null; } },
-  set(t) { try { localStorage.setItem(TOKEN_KEY, t); } catch { /* storage unavailable */ } },
-  clear() { try { localStorage.removeItem(TOKEN_KEY); } catch { /* storage unavailable */ } },
+  get() {
+    try { return localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY); } catch { return null; }
+  },
+  /** remember = true keeps the session after the browser closes. */
+  set(t, remember = true) {
+    try {
+      this.clear();
+      (remember ? localStorage : sessionStorage).setItem(TOKEN_KEY, t);
+    } catch { /* storage unavailable */ }
+  },
+  clear() {
+    try { localStorage.removeItem(TOKEN_KEY); sessionStorage.removeItem(TOKEN_KEY); } catch { /* storage unavailable */ }
+  },
 };
 
 // VITE_API_URL can point at a deployed backend; in development Vite proxies /api to :8080.
@@ -22,7 +32,8 @@ api.interceptors.response.use(
   (err) => {
     if (err.response?.status === 401 && !err.config.url.includes('/auth/login')) {
       storage.clear();
-      if (!window.location.pathname.startsWith('/login')) window.location.href = '/login?expired=1';
+      const p = window.location.pathname;
+      if (p.startsWith('/admin') || p.startsWith('/farmer') || p.startsWith('/buyer')) window.location.href = '/login?expired=1';
     }
     return Promise.reject(err);
   }

@@ -35,6 +35,11 @@ app:
     allowed-origins: ${CORS_ORIGINS:http://localhost:5173}
   upload-dir: ${UPLOAD_DIR:uploads}
   seed-demo-data: ${SEED_DEMO_DATA:true}
+  # Secure first-admin setup (used only when no ADMIN exists yet)
+  bootstrap-admin:
+    email: ${ADMIN_EMAIL:}
+    password: ${ADMIN_PASSWORD:}
+    name: ${ADMIN_NAME:Platform Administrator}
   ai-service:
     url: ${AI_SERVICE_URL:http://localhost:8000}
   weather:

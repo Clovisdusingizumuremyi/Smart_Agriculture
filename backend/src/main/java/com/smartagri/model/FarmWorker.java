@@ -9,19 +9,24 @@ import lombok.Setter;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
-/** Associative entity resolving the many-to-many relation between farms and worker accounts. */
+/**
+ * A person working on a farm. Workers do NOT have platform accounts: the farmer records
+ * their name and contact details and assigns them tasks.
+ */
 @Entity
-@Table(name = "farm_workers", uniqueConstraints = @UniqueConstraint(name = "uk_farm_worker", columnNames = {"farm_id", "worker_id"}))
+@Table(name = "farm_workers", indexes = @Index(name = "idx_worker_farm", columnList = "farm_id"))
 @Getter @Setter @NoArgsConstructor
 public class FarmWorker extends BaseEntity {
     @ManyToOne(optional = false)
     @JoinColumn(name = "farm_id", nullable = false)
-    @JsonIgnoreProperties({"owner", "manager", "description", "createdAt", "updatedAt"})
+    @JsonIgnoreProperties({"owner", "description", "createdAt", "updatedAt"})
     private Farm farm;
 
-    @ManyToOne(optional = false)
-    @JoinColumn(name = "worker_id", nullable = false)
-    private User worker;
+    @Column(name = "full_name", nullable = false, length = 120)
+    private String fullName;
+
+    @Column(length = 30)
+    private String phone;
 
     @Column(length = 80)
     private String position;

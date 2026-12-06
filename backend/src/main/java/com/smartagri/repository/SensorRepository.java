@@ -13,4 +13,5 @@ public interface SensorRepository extends JpaRepository<Sensor, Long> {
     boolean existsByDeviceId(String deviceId);
     List<Sensor> findByFieldFarmIdInOrderByName(Collection<Long> farmIds);
     List<Sensor> findAllByOrderByName();
+    long countByFieldFarmOwnerId(Long ownerId);
 }

@@ -14,7 +14,8 @@ import java.math.BigDecimal;
 public class Product extends BaseEntity {
     @ManyToOne(optional = false)
     @JoinColumn(name = "farmer_id", nullable = false)
-    @JsonIgnoreProperties({"lastLoginAt", "active", "createdAt", "updatedAt"})
+    // Public seller card: name, phone (business contact) and location only - no e-mail or account data
+    @JsonIgnoreProperties({"email", "lastLoginAt", "active", "suspended", "suspensionReason", "legacyRole", "role", "createdAt", "updatedAt"})
     private User farmer;
 
     @ManyToOne

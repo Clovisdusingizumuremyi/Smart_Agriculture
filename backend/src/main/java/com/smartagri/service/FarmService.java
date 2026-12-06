@@ -19,17 +19,17 @@ public class FarmService {
     private final UserRepository users;
     private final AccessService access;
     private final AuditService audit;
-    private final NotificationService notifications;
+    private final SubscriptionService plans;
 
     public FarmService(FarmRepository farms, FieldRepository fields, FarmWorkerRepository farmWorkers, UserRepository users,
-                       AccessService access, AuditService audit, NotificationService notifications) {
+                       AccessService access, AuditService audit, SubscriptionService plans) {
         this.farms = farms;
         this.fields = fields;
         this.farmWorkers = farmWorkers;
         this.users = users;
         this.access = access;
         this.audit = audit;
-        this.notifications = notifications;
+        this.plans = plans;
     }
 
     // ---------------- Farms ----------------
@@ -51,6 +51,7 @@ public class FarmService {
             if (req.ownerId() == null) throw ApiException.badRequest("Select the farmer who owns this farm");
             f.setOwner(requireUser(req.ownerId(), Role.FARMER, "Owner"));
         } else if (me.getRole() == Role.FARMER) {
+            plans.checkFarmLimit(me);
             f.setOwner(me);
         } else {
             throw ApiException.forbidden();
@@ -91,12 +92,8 @@ public class FarmService {
         f.setLongitude(req.longitude());
         f.setSizeHectares(req.sizeHectares());
         f.setDescription(req.description());
-        User previous = f.getManager();
-        f.setManager(req.managerId() == null ? null : requireUser(req.managerId(), Role.FARM_MANAGER, "Manager"));
-        if (f.getManager() != null && (previous == null || !previous.getId().equals(f.getManager().getId()))) {
-            notifications.notify(f.getManager(), Enums.NotificationType.SYSTEM, "New farm assignment",
-                    "You have been assigned as manager of farm \"" + f.getName() + "\".", "/farms");
-        }
+        f.setManagerName(req.managerName());
+        f.setManagerPhone(req.managerPhone());
     }
 
     private User requireUser(Long id, Role role, String label) {
@@ -175,34 +172,53 @@ public class FarmService {
         }
     }
 
-    // ---------------- Workers ----------------
+    // ---------------- Workers (farm staff without platform accounts) ----------------
     public List<FarmWorker> workers(Long farmId) {
         get(farmId);
-        return farmWorkers.findByFarmIdOrderByCreatedAtDesc(farmId);
+        return farmWorkers.findByFarmIdOrderByFullName(farmId);
     }
 
     @Transactional
     public FarmWorker addWorker(Long farmId, FarmWorkerRequest req) {
         Farm farm = farms.findById(farmId).orElseThrow(() -> ApiException.notFound("Farm"));
         access.requireManage(farm);
-        User w = requireUser(req.workerId(), Role.FARM_WORKER, "Worker");
-        if (farmWorkers.existsByFarmIdAndWorkerId(farmId, w.getId())) throw ApiException.conflict("This worker is already assigned to the farm");
         FarmWorker fw = new FarmWorker();
         fw.setFarm(farm);
-        fw.setWorker(w);
-        fw.setPosition(req.position());
-        fw.setDailyWage(req.dailyWage());
-        fw.setStartDate(req.startDate() == null ? java.time.LocalDate.now() : req.startDate());
-        farmWorkers.save(fw);
-        notifications.notify(w, Enums.NotificationType.SYSTEM, "Added to farm", "You were added as a worker on farm \"" + farm.getName() + "\".", "/tasks");
+        applyWorker(fw, req);
+        return farmWorkers.save(fw);
+    }
+
+    @Transactional
+    public FarmWorker updateWorker(Long farmId, Long workerId, FarmWorkerRequest req) {
+        FarmWorker fw = worker(farmId, workerId);
+        applyWorker(fw, req);
         return fw;
     }
 
     @Transactional
-    public void removeWorker(Long farmId, Long farmWorkerId) {
-        FarmWorker fw = farmWorkers.findById(farmWorkerId).orElseThrow(() -> ApiException.notFound("Farm worker"));
+    public void removeWorker(Long farmId, Long workerId) {
+        FarmWorker fw = worker(farmId, workerId);
+        try {
+            farmWorkers.delete(fw);
+            farmWorkers.flush();
+        } catch (DataIntegrityViolationException e) {
+            throw ApiException.conflict("This worker has tasks. Mark the worker inactive instead.");
+        }
+    }
+
+    private FarmWorker worker(Long farmId, Long workerId) {
+        FarmWorker fw = farmWorkers.findById(workerId).orElseThrow(() -> ApiException.notFound("Farm worker"));
         if (!fw.getFarm().getId().equals(farmId)) throw ApiException.badRequest("Worker does not belong to this farm");
         access.requireManage(fw.getFarm());
-        farmWorkers.delete(fw);
+        return fw;
+    }
+
+    private void applyWorker(FarmWorker fw, FarmWorkerRequest req) {
+        fw.setFullName(req.fullName().trim());
+        fw.setPhone(req.phone());
+        fw.setPosition(req.position());
+        fw.setDailyWage(req.dailyWage());
+        fw.setStartDate(req.startDate() == null ? java.time.LocalDate.now() : req.startDate());
+        fw.setActive(req.active() == null || req.active());
     }
 }

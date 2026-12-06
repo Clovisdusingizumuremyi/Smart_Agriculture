@@ -10,4 +10,6 @@ import java.util.*;
 
 public interface AuditLogRepository extends JpaRepository<AuditLog, Long> {
     List<AuditLog> findTop500ByOrderByCreatedAtDesc();
+    List<AuditLog> findTop10ByOrderByCreatedAtDesc();
+    long countByActionAndCreatedAtAfter(String action, LocalDateTime after);
 }

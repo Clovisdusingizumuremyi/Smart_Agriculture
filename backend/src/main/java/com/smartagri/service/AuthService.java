@@ -61,7 +61,7 @@ public class AuthService {
             user.setLastLoginAt(LocalDateTime.now());
             users.save(user);
             audit.log(user.getEmail(), "LOGIN", "User", user.getId(), "Successful login");
-            return tokenResponse(user);
+            return tokenResponse(user, Boolean.TRUE.equals(req.rememberMe()));
         } catch (AuthenticationException e) {
             audit.log(req.email(), "LOGIN_FAILED", "User", null, e.getClass().getSimpleName());
             throw e;
@@ -74,17 +74,18 @@ public class AuthService {
             throw ApiException.badRequest("You can only self-register as a Farmer or Buyer. Other accounts are created by the administrator.");
         }
         if (users.existsByEmailIgnoreCase(req.email())) throw ApiException.conflict("An account with this email already exists");
+        if (users.existsByPhone(req.phone().trim())) throw ApiException.conflict("An account with this phone number already exists");
         User u = new User();
         u.setFullName(req.fullName().trim());
         u.setEmail(req.email().trim().toLowerCase());
         u.setPasswordHash(encoder.encode(req.password()));
-        u.setPhone(req.phone());
-        u.setLocation(req.location());
+        u.setPhone(req.phone().trim());
+        u.setLocation(req.location().trim());
         u.setRole(req.role());
         u.setActive(true);
         users.save(u);
         audit.log(u.getEmail(), "REGISTER", "User", u.getId(), "Self registration as " + u.getRole());
-        return tokenResponse(u);
+        return tokenResponse(u, false);
     }
 
     /**
@@ -133,10 +134,11 @@ public class AuthService {
         audit.log("PASSWORD_CHANGED", "User", u.getId(), null);
     }
 
-    private Map<String, Object> tokenResponse(User u) {
+    private Map<String, Object> tokenResponse(User u, boolean rememberMe) {
         Map<String, Object> m = new LinkedHashMap<>();
-        m.put("token", jwt.generate(u));
-        m.put("expiresInMs", jwt.getExpirationMs());
+        m.put("token", jwt.generate(u, rememberMe));
+        m.put("expiresInMs", rememberMe ? 30L * 24 * 60 * 60_000 : jwt.getExpirationMs());
+        m.put("dashboard", "/" + u.getRole().name().toLowerCase() + "/dashboard");
         m.put("user", u);
         return m;
     }

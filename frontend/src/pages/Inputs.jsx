@@ -11,7 +11,7 @@ import { date, enumOptions, label, money, num, today } from '../utils/format';
 export default function Inputs() {
   const { hasRole } = useAuth();
   const isFarmer = hasRole('FARMER');
-  const canManage = hasRole('ADMIN', 'FARMER', 'FARM_MANAGER');
+  const canManage = hasRole('ADMIN', 'FARMER');
   const [tab, setTab] = useState('stock');
   const inputs = useApi('/inputs', { initial: [] });
   const apps = useApi('/inputs/applications', { initial: [] });

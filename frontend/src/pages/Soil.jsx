@@ -12,7 +12,7 @@ import { dateTime, num } from '../utils/format';
 
 export default function Soil() {
   const { hasRole } = useAuth();
-  const canManage = hasRole('ADMIN', 'FARMER', 'FARM_MANAGER');
+  const canManage = hasRole('ADMIN', 'FARMER');
   const sensors = useApi('/sensors', { initial: [] });
   const fields = useApi('/fields', { initial: [] });
   const [selected, setSelected] = useState(null);

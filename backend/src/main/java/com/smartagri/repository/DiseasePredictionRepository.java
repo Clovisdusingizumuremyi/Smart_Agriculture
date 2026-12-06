@@ -11,4 +11,5 @@ import java.util.*;
 public interface DiseasePredictionRepository extends JpaRepository<DiseasePrediction, Long> {
     List<DiseasePrediction> findByUserIdOrderByCreatedAtDesc(Long userId);
     List<DiseasePrediction> findAllByOrderByCreatedAtDesc();
+    long countByUserIdAndCreatedAtAfter(Long userId, LocalDateTime after);
 }

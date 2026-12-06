@@ -13,8 +13,8 @@ import { REPORT_STATUS, SEVERITIES, date, dateTime, enumOptions, today } from '.
 
 export default function Diseases() {
   const { hasRole } = useAuth();
-  const isOfficer = hasRole('AGRI_OFFICER', 'ADMIN');
-  const canReport = !hasRole('AGRI_OFFICER');
+  const isOfficer = hasRole('ADMIN'); // the administrator's advisory team reviews reports
+  const canReport = hasRole('FARMER');
   const reports = useApi('/diseases', { initial: [] });
   const fields = useApi('/fields', { initial: [] });
   const plantings = useApi('/plantings', { initial: [] });
@@ -35,7 +35,7 @@ export default function Diseases() {
   const open = reports.data.filter((r) => r.status !== 'RESOLVED');
   return (
     <div>
-      <PageHeader icon={Bug} title="Pests & Diseases" subtitle="Report field problems, track treatment and receive guidance from agricultural officers"
+      <PageHeader icon={Bug} title="Pests & Diseases" subtitle="Report field problems, track treatment and receive guidance from the advisory team"
         actions={canReport && <button className="btn-primary" onClick={() => crud.setForm({ mode: 'create' })}><Plus className="h-4 w-4" />Report problem</button>} />
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Open reports" value={open.length} icon={Bug} tone="red" />
@@ -103,8 +103,8 @@ function ReportDetail({ report, isOfficer, canEdit, onClose, onChanged, onEdit, 
           <p><span className="text-slate-500">Observed:</span> {date(report.observedDate)} · <span className="text-slate-500">Reported by:</span> {report.reportedBy.fullName}</p>
           <div className="rounded-lg bg-slate-50 p-3"><p className="mb-1 text-xs font-semibold uppercase text-slate-500">Symptoms</p><p className="whitespace-pre-line">{report.symptoms}</p></div>
           {report.officerGuidance ? (
-            <InfoAlert tone="green"><p className="mb-1 font-semibold">Officer guidance · {report.reviewedBy?.fullName} · {dateTime(report.reviewedAt)}</p><p className="whitespace-pre-line">{report.officerGuidance}</p></InfoAlert>
-          ) : <InfoAlert tone="amber">Awaiting review by an agricultural officer.</InfoAlert>}
+            <InfoAlert tone="green"><p className="mb-1 font-semibold">Advisory guidance · {report.reviewedBy?.fullName} · {dateTime(report.reviewedAt)}</p><p className="whitespace-pre-line">{report.officerGuidance}</p></InfoAlert>
+          ) : <InfoAlert tone="amber">Awaiting review by the advisory team. Meanwhile, see the Advisory page for general guidance.</InfoAlert>}
           <div className="flex flex-wrap gap-2">
             {isOfficer && <button className="btn-primary btn-sm" onClick={() => setReview(true)}><MessageSquareText className="h-4 w-4" />Review & guide</button>}
             {canEdit && <button className="btn-secondary btn-sm" onClick={() => setTreat(true)}><Stethoscope className="h-4 w-4" />Record treatment</button>}

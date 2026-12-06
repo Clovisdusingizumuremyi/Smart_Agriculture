@@ -25,25 +25,25 @@ public class MarketController {
 
     // ----- Harvests -----
     @GetMapping("/harvests")
-    @PreAuthorize("!hasRole('BUYER')")
+    @PreAuthorize("hasAnyRole('ADMIN','FARMER')")
     public List<HarvestRecord> harvests() { return harvests.list(); }
 
     @PostMapping("/harvests")
-    @PreAuthorize("hasAnyRole('ADMIN','FARMER','FARM_MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN','FARMER')")
     @ResponseStatus(HttpStatus.CREATED)
     public HarvestRecord createHarvest(@Valid @RequestBody HarvestRequest req) { return harvests.create(req); }
 
     @PutMapping("/harvests/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN','FARMER','FARM_MANAGER')")
-    public HarvestRecord updateHarvest(@PathVariable Long id, @Valid @RequestBody HarvestRequest req) { return harvests.update(id, req); }
+    @PreAuthorize("hasAnyRole('ADMIN','FARMER')")
+    public HarvestRecord updateHarvest(@PathVariable("id") Long id, @Valid @RequestBody HarvestRequest req) { return harvests.update(id, req); }
 
     @DeleteMapping("/harvests/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN','FARMER','FARM_MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN','FARMER')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteHarvest(@PathVariable Long id) { harvests.delete(id); }
+    public void deleteHarvest(@PathVariable("id") Long id) { harvests.delete(id); }
 
     @GetMapping("/harvests/report")
-    @PreAuthorize("!hasRole('BUYER')")
+    @PreAuthorize("hasAnyRole('ADMIN','FARMER')")
     public Map<String, Object> harvestReport() { return harvests.report(); }
 
     // ----- Products -----
@@ -61,26 +61,43 @@ public class MarketController {
 
     @PutMapping("/products/{id}")
     @PreAuthorize("hasAnyRole('ADMIN','FARMER')")
-    public Product updateProduct(@PathVariable Long id, @Valid @RequestBody ProductRequest req) { return market.updateProduct(id, req); }
+    public Product updateProduct(@PathVariable("id") Long id, @Valid @RequestBody ProductRequest req) { return market.updateProduct(id, req); }
 
     @DeleteMapping("/products/{id}")
     @PreAuthorize("hasAnyRole('ADMIN','FARMER')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteProduct(@PathVariable Long id) { market.deleteProduct(id); }
+    public void deleteProduct(@PathVariable("id") Long id) { market.deleteProduct(id); }
 
-    // ----- Orders -----
+    @GetMapping("/products/{id}")
+    public Product product(@PathVariable("id") Long id) { return market.product(id); }
+
+    /** Admin moderation of listings. */
+    @PatchMapping("/products/{id}/active")
+    @PreAuthorize("hasRole('ADMIN')")
+    public Product setActive(@PathVariable("id") Long id, @RequestParam("value") boolean value) { return market.setActive(id, value); }
+
+    // ----- Orders (cart checkout, workflow, payments) -----
     @GetMapping("/orders")
-    @PreAuthorize("hasAnyRole('ADMIN','FARMER','BUYER')")
-    public List<PurchaseOrder> orders() { return market.orders(); }
+    public List<MarketOrder> orders() { return market.orders(); }
 
-    @PostMapping("/orders")
+    @GetMapping("/orders/{id}")
+    public MarketOrder order(@PathVariable("id") Long id) { return market.order(id); }
+
+    @PostMapping("/orders/checkout")
     @PreAuthorize("hasRole('BUYER')")
     @ResponseStatus(HttpStatus.CREATED)
-    public PurchaseOrder placeOrder(@Valid @RequestBody OrderRequest req) { return market.placeOrder(req); }
+    public List<MarketOrder> checkout(@Valid @RequestBody CheckoutRequest req) { return market.checkout(req); }
 
     @PatchMapping("/orders/{id}/status")
-    @PreAuthorize("hasAnyRole('ADMIN','FARMER','BUYER')")
-    public PurchaseOrder status(@PathVariable Long id, @Valid @RequestBody OrderStatusRequest req) { return market.changeStatus(id, req); }
+    public MarketOrder status(@PathVariable("id") Long id, @Valid @RequestBody OrderStatusRequest req) { return market.changeStatus(id, req); }
+
+    /** SIMULATED online payment of an accepted order (no real gateway yet). */
+    @PostMapping("/orders/{id}/pay")
+    @PreAuthorize("hasRole('BUYER')")
+    public Map<String, Object> pay(@PathVariable("id") Long id, @Valid @RequestBody PayRequest req) { return market.pay(id, req); }
+
+    @GetMapping("/orders/{id}/payments")
+    public List<Payment> orderPayments(@PathVariable("id") Long id) { return market.orderPayments(id); }
 
     // ----- Sales -----
     @GetMapping("/sales")
@@ -95,5 +112,5 @@ public class MarketController {
     @DeleteMapping("/sales/{id}")
     @PreAuthorize("hasAnyRole('ADMIN','FARMER')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteSale(@PathVariable Long id) { market.deleteSale(id); }
+    public void deleteSale(@PathVariable("id") Long id) { market.deleteSale(id); }
 }

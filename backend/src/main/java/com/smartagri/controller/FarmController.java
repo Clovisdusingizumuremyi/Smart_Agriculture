@@ -14,7 +14,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api")
-@PreAuthorize("hasAnyRole('ADMIN','FARMER','FARM_MANAGER','FARM_WORKER','AGRI_OFFICER')")
+@PreAuthorize("hasAnyRole('ADMIN','FARMER')")
 public class FarmController {
     private final FarmService service;
 
@@ -24,7 +24,7 @@ public class FarmController {
     public List<Farm> farms() { return service.list(); }
 
     @GetMapping("/farms/{id}")
-    public Farm farm(@PathVariable Long id) { return service.get(id); }
+    public Farm farm(@PathVariable("id") Long id) { return service.get(id); }
 
     @PostMapping("/farms")
     @PreAuthorize("hasAnyRole('ADMIN','FARMER')")
@@ -33,35 +33,40 @@ public class FarmController {
 
     @PutMapping("/farms/{id}")
     @PreAuthorize("hasAnyRole('ADMIN','FARMER')")
-    public Farm update(@PathVariable Long id, @Valid @RequestBody FarmRequest req) { return service.update(id, req); }
+    public Farm update(@PathVariable("id") Long id, @Valid @RequestBody FarmRequest req) { return service.update(id, req); }
 
     @DeleteMapping("/farms/{id}")
     @PreAuthorize("hasAnyRole('ADMIN','FARMER')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable Long id) { service.delete(id); }
+    public void delete(@PathVariable("id") Long id) { service.delete(id); }
 
     @GetMapping("/fields")
-    public List<Field> fields(@RequestParam(required = false) Long farmId) { return service.listFields(farmId); }
+    public List<Field> fields(@RequestParam(name = "farmId", required = false) Long farmId) { return service.listFields(farmId); }
 
     @PostMapping("/fields")
     @ResponseStatus(HttpStatus.CREATED)
     public Field createField(@Valid @RequestBody FieldRequest req) { return service.createField(req); }
 
     @PutMapping("/fields/{id}")
-    public Field updateField(@PathVariable Long id, @Valid @RequestBody FieldRequest req) { return service.updateField(id, req); }
+    public Field updateField(@PathVariable("id") Long id, @Valid @RequestBody FieldRequest req) { return service.updateField(id, req); }
 
     @DeleteMapping("/fields/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteField(@PathVariable Long id) { service.deleteField(id); }
+    public void deleteField(@PathVariable("id") Long id) { service.deleteField(id); }
 
     @GetMapping("/farms/{id}/workers")
-    public List<FarmWorker> workers(@PathVariable Long id) { return service.workers(id); }
+    public List<FarmWorker> workers(@PathVariable("id") Long id) { return service.workers(id); }
 
     @PostMapping("/farms/{id}/workers")
     @ResponseStatus(HttpStatus.CREATED)
-    public FarmWorker addWorker(@PathVariable Long id, @Valid @RequestBody FarmWorkerRequest req) { return service.addWorker(id, req); }
+    public FarmWorker addWorker(@PathVariable("id") Long id, @Valid @RequestBody FarmWorkerRequest req) { return service.addWorker(id, req); }
+
+    @PutMapping("/farms/{id}/workers/{farmWorkerId}")
+    public FarmWorker updateWorker(@PathVariable("id") Long id, @PathVariable("farmWorkerId") Long farmWorkerId, @Valid @RequestBody FarmWorkerRequest req) {
+        return service.updateWorker(id, farmWorkerId, req);
+    }
 
     @DeleteMapping("/farms/{id}/workers/{farmWorkerId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void removeWorker(@PathVariable Long id, @PathVariable Long farmWorkerId) { service.removeWorker(id, farmWorkerId); }
+    public void removeWorker(@PathVariable("id") Long id, @PathVariable("farmWorkerId") Long farmWorkerId) { service.removeWorker(id, farmWorkerId); }
 }

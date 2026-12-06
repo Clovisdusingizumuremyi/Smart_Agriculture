@@ -13,7 +13,7 @@ export default function Fields() {
   const { data: fields, loading, error, reload } = useApi('/fields', { initial: [] });
   const { data: farms } = useApi('/farms', { initial: [] });
   const crud = useCrud(reload);
-  const canEdit = hasRole('ADMIN', 'FARMER', 'FARM_MANAGER');
+  const canEdit = hasRole('ADMIN', 'FARMER');
 
   const columns = [
     { key: 'name', header: 'Field', render: (r) => <span className="font-medium text-slate-800">{r.name}</span> },

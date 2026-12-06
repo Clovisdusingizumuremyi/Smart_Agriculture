@@ -1,0 +1,38 @@
+package com.smartagri.model;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+/** Agricultural advisory content (guides, tips) published by administrators for farmers. */
+@Entity
+@Table(name = "advisory_articles", indexes = @Index(name = "idx_adv_category", columnList = "category"))
+@Getter @Setter @NoArgsConstructor
+public class AdvisoryArticle extends BaseEntity {
+    @Column(nullable = false, length = 150)
+    private String title;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private Enums.AdvisoryCategory category;
+
+    /** Optional crop the article is about (free text, e.g. "Maize"). */
+    @Column(name = "crop_name", length = 80)
+    private String cropName;
+
+    @Column(nullable = false, length = 300)
+    private String summary;
+
+    @Column(nullable = false, length = 8000)
+    private String content;
+
+    @Column(nullable = false)
+    private boolean published = true;
+
+    @ManyToOne
+    @JoinColumn(name = "author_id")
+    @JsonIgnoreProperties({"email", "phone", "lastLoginAt", "active", "suspended", "suspensionReason", "legacyRole", "createdAt", "updatedAt", "location"})
+    private User author;
+}

@@ -63,3 +63,29 @@ Run: `cd backend && ./mvnw test`.
 3. Alerts (irrigation, stock, disease) are useful (1–5)
 4. The system is easy to use on my phone (1–5)
 5. I would use the system on my farm (yes/no, why)
+
+## 6. v2 test cases (three roles, marketplace, business model)
+| ID | Description | Expected | Status |
+|---|---|---|---|
+| TC-14 | Register with retired role FARM_MANAGER | 400 | Pass |
+| TC-15 | Login with phone number | 200, role BUYER, `dashboard=/buyer/dashboard` | Pass |
+| TC-16 | `/api/admin/revenue` as farmer / buyer / admin | 403 / 403 / 200; admin dashboard has totals & revenue | Pass |
+| TC-17 | Buyer calls plantings, expenses, irrigation APIs | 403 | Pass |
+| TC-18 | Cart checkout → farmer accepts → pay before accept refused → complete before payment refused → simulated payment → completed | Sale with commission; payment flagged `simulated`; other farmer gets 403 on the order | Pass |
+| TC-19 | Free-plan farmer creates farms beyond the limit (2) | 402 "Upgrade to Premium" | Pass |
+| TC-20 | Admin suspends a buyer; buyer logs in; admin reinstates | Login refused (403) | Pass |
+| TC-21 | Farmer tries to publish advisory; farmer reads; buyer reads | 403 / 200 non-empty / 403 | Pass |
+
+### Manual acceptance checklist (UI)
+| # | Check | How |
+|---|---|---|
+| A1 | Landing page on `/` with Home/About/Services/Features/Contact, Sign In, Sign Up | Open the app logged out |
+| A2 | Sign In → `/login`, Sign Up → `/register`, Get Started → `/register`, Explore Features scrolls | Click the buttons |
+| A3 | Registration offers only Farmer / Buyer; validation messages; success message | Submit empty form, then valid data |
+| A4 | Role redirects | Log in as admin / farmer / buyer → `/admin/dashboard`, `/farmer/dashboard`, `/buyer/dashboard` |
+| A5 | URL guarding | As buyer, open `/farmer/dashboard` or `/admin/users` → redirected to `/buyer/dashboard`; logged out → `/login` |
+| A6 | Buyer navbar | Home, Marketplace, My Orders, Cart (badge), Notifications, Profile, Logout |
+| A7 | Buyer flow | Filter by category/location, product details, add to cart, checkout, pay (test mode), track status |
+| A8 | Farmer flow | List product, accept order, mark delivered, see sale and commission in Finance |
+| A9 | Admin | Users (suspend/reinstate), Products (hide), Revenue, Settings, Advisory, Security & Activity |
+| A10 | Mobile | Phone width: landing menu, sidebar drawer, buyer menu |
