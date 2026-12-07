@@ -231,13 +231,13 @@ public class DataSeeder implements CommandLineRunner {
         Product prodPotato = product(farmer, hPotato, "Irish Potatoes (Kinigi)", "Tuber", "kg", "12000", "450", "Musanze",
                 "Clean, well-sorted Kinigi potatoes from the volcanic soils of Musanze. Ideal for restaurants, schools and retailers. Sold per kg; bulk discounts can be negotiated.", "potatoes.jpg");
         product(farmer, hBeans, "Dry Beans (RWR 2245)", "Legume", "kg", "900", "1100", "Musanze",
-                "Sun-dried RWR 2245 beans, sorted and bagged. Good cooking quality.", null);
+                "Sun-dried RWR 2245 beans, sorted and bagged. Good cooking quality.", "beans.jpg");
         product(farmer2, null, "Fresh Tomatoes", "Vegetable", "basket", "60", "7000", "Huye",
                 "Firm Roma tomatoes picked to order. One basket holds about 10 kg.", "tomatoes.jpg");
         product(farmer2, null, "Red Onions", "Vegetable", "bag", "25", "18000", "Huye",
                 "Red onions in 25 kg bags, cured and ready for storage.", "onions.jpg");
         Product draft = product(farmer, null, "Green Maize Cobs", "Cereal", "piece", "3000", "150", "Musanze",
-                "Fresh maize cobs - available from next month.", null);
+                "Fresh maize cobs - available from next month.", "maize.jpg");
         draft.setActive(false); // unpublished draft: visible only to the farmer
         MarketOrder o = new MarketOrder();
         o.setBuyer(buyer);
