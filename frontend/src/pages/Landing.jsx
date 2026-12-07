@@ -11,7 +11,7 @@ import { LanguageSwitcher } from '../i18n/LanguageSwitcher';
 import { WhatsAppIcon } from '../components/ProductMedia';
 
 // Project team contact (shown in the Contact section)
-const CONTACT_EMAIL = 'clovisdusinguzuremyi@gmail.com';
+const CONTACT_EMAIL = 'clovisdusingizuremyi@gmail.com';
 const CONTACT_PHONE = '250781699182'; // international format, used for tel: and wa.me links
 const CONTACT_PHONE_DISPLAY = '+250 781 699 182';
 
