@@ -42,6 +42,8 @@ public class SecurityConfig {
                         "/api/auth/reset-password", "/api/health").permitAll()
                 // IoT devices authenticate with their own X-API-KEY (checked in IotController)
                 .requestMatchers(HttpMethod.POST, "/api/iot/readings").permitAll()
+                // product photos are public marketing content (served only if attached to a product)
+                .requestMatchers(HttpMethod.GET, "/api/products/images/**").permitAll()
                 .requestMatchers("/error").permitAll()
                 .anyRequest().authenticated())
             .exceptionHandling(e -> e

@@ -26,7 +26,10 @@ public final class Requests {
             @NotBlank @Size(min = 8, max = 100, message = "must be at least 8 characters") String password,
             @NotBlank @Pattern(regexp = "\\+?[0-9 ]{9,15}", message = "enter a valid phone number") String phone,
             @NotBlank @Size(max = 150) String location,
-            @NotNull Role role) {}
+            @NotNull Role role,
+            @Pattern(regexp = "en|rw|fr", message = "must be en, rw or fr") String language) {}
+
+    public record LanguageRequest(@NotBlank @Pattern(regexp = "en|rw|fr", message = "must be en, rw or fr") String language) {}
 
     public record ForgotPasswordRequest(@NotBlank @Email String email) {}
 
@@ -38,7 +41,12 @@ public final class Requests {
 
     public record ProfileRequest(@NotBlank @Size(max = 120) String fullName,
                                  @Size(max = 30) String phone,
-                                 @Size(max = 150) String location) {}
+                                 @Size(max = 150) String location,
+                                 // marketplace contact settings (farmers)
+                                 @Pattern(regexp = "^$|\\+?[0-9 ]{9,18}", message = "enter a valid phone number, e.g. 0788123456 or +250788123456") String whatsappNumber,
+                                 @Email(message = "enter a valid e-mail address") @Size(max = 150) String contactEmail,
+                                 Boolean showWhatsapp,
+                                 Boolean showEmail) {}
 
     /** Admin create/update. Password optional on update. */
     public record UserAdminRequest(
@@ -164,7 +172,11 @@ public final class Requests {
                                  @NotBlank @Size(max = 20) String unit,
                                  @NotNull @DecimalMin("0") BigDecimal quantityAvailable,
                                  @NotNull @DecimalMin(value = "0.01", message = "must be greater than 0") BigDecimal pricePerUnit,
-                                 @Size(max = 150) String location, @Size(max = 1000) String description, Boolean active) {}
+                                 @Size(max = 150) String location, @Size(max = 1000) String description, Boolean active,
+                                 Availability availability) {}
+
+    public record AvailabilityRequest(@NotNull Availability availability,
+                                      @DecimalMin(value = "0", message = "must not be negative") BigDecimal quantityAvailable) {}
 
     public record CartItem(@NotNull Long productId,
                            @NotNull @DecimalMin(value = "0.01", message = "must be greater than 0") BigDecimal quantity) {}
@@ -182,14 +194,14 @@ public final class Requests {
 
     public record OrderStatusRequest(@NotNull OrderStatus status, @Size(max = 500) String response) {}
 
-    public record SaleRequest(Long productId, @NotBlank @Size(max = 120) String buyerName,
+    public record SaleRequest(Long productId, Long plantingId, @NotBlank @Size(max = 120) String buyerName,
                               @Size(max = 120) String productName,
                               @NotNull @DecimalMin(value = "0.01", message = "must be greater than 0") BigDecimal quantity,
                               @NotNull @DecimalMin(value = "0.01", message = "must be greater than 0") BigDecimal unitPrice,
                               @NotNull @PastOrPresent LocalDate saleDate, @Size(max = 500) String notes) {}
 
     // ---------- Finance ----------
-    public record ExpenseRequest(Long farmId, @NotNull ExpenseCategory category,
+    public record ExpenseRequest(Long farmId, Long plantingId, @NotNull ExpenseCategory category,
                                  @NotNull @DecimalMin(value = "0.01", message = "must be greater than 0") BigDecimal amount,
                                  @NotNull @PastOrPresent LocalDate expenseDate, @Size(max = 300) String description,
                                  @Size(max = 30) String season) {}
@@ -209,5 +221,7 @@ public final class Requests {
 
     public record AdvisoryRequest(@NotBlank @Size(max = 150) String title, @NotNull AdvisoryCategory category,
                                   @Size(max = 80) String cropName, @NotBlank @Size(max = 300) String summary,
-                                  @NotBlank @Size(max = 8000) String content, Boolean published) {}
+                                  @NotBlank @Size(max = 8000) String content, Boolean published,
+                                  @Size(max = 150) String titleRw, @Size(max = 300) String summaryRw, @Size(max = 8000) String contentRw,
+                                  @Size(max = 150) String titleFr, @Size(max = 300) String summaryFr, @Size(max = 8000) String contentFr) {}
 }

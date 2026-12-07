@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Activity, Pencil, Plus, Sprout, Trash2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Wallet, Activity, Pencil, Plus, Sprout, Trash2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useApi } from '../utils/useApi';
 import { useCrud } from '../components/useCrud';
@@ -7,13 +8,14 @@ import DataTable from '../components/DataTable';
 import FormModal from '../components/FormModal';
 import { Badge, ConfirmDialog, EmptyState, ErrorAlert, Loading, Modal, PageHeader, Tabs } from '../components/ui';
 import { CONDITIONS, GROWTH_STAGES, PLANTING_STATUS, date, enumOptions, label, num, today } from '../utils/format';
+import { t } from '../i18n';
 
 export default function Crops() {
   const { hasRole } = useAuth();
   const [tab, setTab] = useState('plantings');
   return (
     <div>
-      <PageHeader icon={Sprout} title="Crops & Plantings" subtitle="Register crops, record plantings and monitor growth across fields" />
+      <PageHeader icon={Sprout} title={t('Crops & Plantings')} subtitle="Register crops, record plantings and monitor growth across fields" />
       <Tabs active={tab} onChange={setTab} tabs={[{ key: 'plantings', label: 'Plantings' }, { key: 'catalogue', label: 'Crop catalogue' }]} />
       {tab === 'plantings' ? <Plantings canEdit={hasRole('ADMIN', 'FARMER')} canGrow={hasRole('ADMIN', 'FARMER')} />
         : <Catalogue canAdd={hasRole('ADMIN', 'FARMER')} canEdit={hasRole('ADMIN')} />}
@@ -52,8 +54,8 @@ function Plantings({ canEdit, canGrow }) {
   };
 
   const columns = [
-    { key: 'crop', header: 'Crop', search: (r) => `${r.crop.name} ${r.variety?.name || ''}`,
-      render: (r) => <div><p className="font-medium text-slate-800">{r.crop.name}</p><p className="text-xs text-slate-500">{r.variety?.name || 'Variety n/a'}{r.season && ` · ${r.season}`}</p></div> },
+    { key: 'crop', header: 'Crop', search: (r) => `${t(r.crop.name)} ${r.variety?.name || ''}`,
+      render: (r) => <div><p className="font-medium text-slate-800">{t(r.crop.name)}</p><p className="text-xs text-slate-500">{r.variety?.name || 'Variety n/a'}{r.season && ` · ${r.season}`}</p></div> },
     { key: 'field', header: 'Location', search: (r) => `${r.field.farm.name} ${r.field.name}`, render: (r) => `${r.field.farm.name} / ${r.field.name}` },
     { key: 'plantingDate', header: 'Planted', render: (r) => date(r.plantingDate) },
     { key: 'expectedHarvestDate', header: 'Expected harvest', render: (r) => date(r.expectedHarvestDate) },
@@ -62,9 +64,10 @@ function Plantings({ canEdit, canGrow }) {
     { key: 'status', header: 'Status', render: (r) => <Badge value={r.status} /> },
     { key: 'a', header: '', render: (r) => (
       <div className="flex justify-end gap-1">
-        <button className="btn-ghost" title="Growth monitoring" onClick={() => setGrowthFor(r)}><Activity className="h-4 w-4" /></button>
-        {canEdit && <button className="btn-ghost" title="Edit" onClick={() => openForm('edit', r)}><Pencil className="h-4 w-4" /></button>}
-        {canEdit && <button className="btn-ghost text-red-600" title="Delete" onClick={() => crud.setConfirm({ url: `/plantings/${r.id}`, message: 'Delete this planting record and its growth history?' })}><Trash2 className="h-4 w-4" /></button>}
+        <Link to={`/farmer/crops/${r.id}/finance`} className="btn-ghost text-brand-700" title={t('Costs & profit')}><Wallet className="h-4 w-4" /></Link>
+        <button className="btn-ghost" title={t('Growth monitoring')} onClick={() => setGrowthFor(r)}><Activity className="h-4 w-4" /></button>
+        {canEdit && <button className="btn-ghost" title={t('Edit')} onClick={() => openForm('edit', r)}><Pencil className="h-4 w-4" /></button>}
+        {canEdit && <button className="btn-ghost text-red-600" title={t('Delete')} onClick={() => crud.setConfirm({ url: `/plantings/${r.id}`, message: 'Delete this planting record and its growth history?' })}><Trash2 className="h-4 w-4" /></button>}
       </div>) },
   ];
 
@@ -74,7 +77,7 @@ function Plantings({ canEdit, canGrow }) {
       <ErrorAlert message={plantings.error} onRetry={plantings.reload} />
       <DataTable rows={plantings.data} columns={columns}
         filter={{ label: 'statuses', options: enumOptions(PLANTING_STATUS), get: (r) => r.status }}
-        actions={canEdit && <button className="btn-primary" onClick={() => openForm('create')}><Plus className="h-4 w-4" />New planting</button>} />
+        actions={canEdit && <button className="btn-primary" onClick={() => openForm('create')}><Plus className="h-4 w-4" />{t('New planting')}</button>} />
       <FormModal open={!!crud.form} size="lg" title={crud.form?.mode === 'edit' ? 'Edit planting' : 'Record planting'} fields={formFields}
         initial={crud.form?.row ? { ...crud.form.row, fieldId: crud.form.row.field.id, cropId: crud.form.row.crop.id, varietyId: crud.form.row.variety?.id ?? '' } : { plantingDate: today(), growthStage: 'GERMINATION', condition: 'GOOD', status: 'ACTIVE' }}
         url={crud.form?.mode === 'edit' ? `/plantings/${crud.form.row.id}` : '/plantings'} method={crud.form?.mode === 'edit' ? 'put' : 'post'}
@@ -89,14 +92,14 @@ function GrowthModal({ planting, canAdd, onClose }) {
   const growth = useApi(`/plantings/${planting.id}/growth`, { initial: [] });
   const [adding, setAdding] = useState(false);
   return (
-    <Modal open title={`Growth monitoring · ${planting.crop.name} on ${planting.field.name}`} onClose={onClose} size="lg">
+    <Modal open title={`Growth monitoring · ${t(planting.crop.name)} on ${planting.field.name}`} onClose={onClose} size="lg">
       <div className="mb-4 flex flex-wrap items-center gap-3 text-sm">
-        <span>Current stage: <Badge value={planting.growthStage} tone="blue" /></span>
-        <span>Condition: <Badge value={planting.condition} /></span>
-        <span className="text-slate-500">Planted {date(planting.plantingDate)}</span>
-        {canAdd && <button className="btn-primary btn-sm ml-auto" onClick={() => setAdding(true)}><Plus className="h-4 w-4" />Add observation</button>}
+        <span>{t('Current stage:')}{' '}<Badge value={planting.growthStage} tone="blue" /></span>
+        <span>{t('Condition:')}{' '}<Badge value={planting.condition} /></span>
+        <span className="text-slate-500">{t('Planted')}{' '}{date(planting.plantingDate)}</span>
+        {canAdd && <button className="btn-primary btn-sm ml-auto" onClick={() => setAdding(true)}><Plus className="h-4 w-4" />{t('Add observation')}</button>}
       </div>
-      {growth.loading ? <Loading /> : growth.data.length === 0 ? <EmptyState title="No growth observations yet" /> : (
+      {growth.loading ? <Loading /> : growth.data.length === 0 ? <EmptyState title={t('No growth observations yet')} /> : (
         <ol className="relative ml-3 border-l border-slate-200">
           {growth.data.map((g) => (
             <li key={g.id} className="mb-5 ml-5">
@@ -108,7 +111,7 @@ function GrowthModal({ planting, canAdd, onClose }) {
           ))}
         </ol>
       )}
-      <FormModal open={adding} title="Add growth observation" url={`/plantings/${planting.id}/growth`} onClose={() => setAdding(false)} onSaved={growth.reload}
+      <FormModal open={adding} title={t('Add growth observation')} url={`/plantings/${planting.id}/growth`} onClose={() => setAdding(false)} onSaved={growth.reload}
         initial={{ recordDate: today(), stage: planting.growthStage, condition: planting.condition }}
         fields={[
           { name: 'recordDate', label: 'Date', type: 'date', required: true, max: today() },
@@ -132,7 +135,7 @@ function Catalogue({ canAdd, canEdit }) {
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
       <div>
         <DataTable rows={crops.data} onRowClick={setSelected}
-          actions={canAdd && <button className="btn-primary" onClick={() => crud.setForm({ mode: 'create' })}><Plus className="h-4 w-4" />Add crop</button>}
+          actions={canAdd && <button className="btn-primary" onClick={() => crud.setForm({ mode: 'create' })}><Plus className="h-4 w-4" />{t('Add crop')}</button>}
           columns={[
             { key: 'name', header: 'Crop', render: (r) => <span className={`font-medium ${selected?.id === r.id ? 'text-brand-700' : ''}`}>{r.name}</span> },
             { key: 'category', header: 'Category' },
@@ -145,13 +148,13 @@ function Catalogue({ canAdd, canEdit }) {
           ]} />
       </div>
       <div className="card p-5">
-        {!selected ? <EmptyState title="Select a crop" text="Click a crop to see and manage its varieties." /> : (
+        {!selected ? <EmptyState title={t('Select a crop')} text="Click a crop to see and manage its varieties." /> : (
           <>
             <div className="mb-4 flex items-center justify-between">
               <h3 className="font-semibold">{selected.name} varieties</h3>
-              {canAdd && <button className="btn-primary btn-sm" onClick={() => vCrud.setForm({ mode: 'create' })}><Plus className="h-4 w-4" />Add variety</button>}
+              {canAdd && <button className="btn-primary btn-sm" onClick={() => vCrud.setForm({ mode: 'create' })}><Plus className="h-4 w-4" />{t('Add variety')}</button>}
             </div>
-            {varieties.data.length === 0 ? <EmptyState title="No varieties" /> : (
+            {varieties.data.length === 0 ? <EmptyState title={t('No varieties')} /> : (
               <ul className="divide-y divide-slate-100">
                 {varieties.data.map((v) => (
                   <li key={v.id} className="flex items-center justify-between py-2.5 text-sm">

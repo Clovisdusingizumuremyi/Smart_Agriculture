@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import api, { errorMessage, fieldErrors } from '../api/client';
 import { ErrorAlert, Modal, Spinner } from './ui';
 import { useToast } from './Toast';
+import { t, tText } from '../i18n';
+const tx = (v) => (typeof v === 'string' ? tText(v) : v);
 
 /**
  * Config-driven create/edit form.
@@ -37,13 +39,13 @@ export default function FormModal({ open, title, fields, initial = {}, url, meth
     fields.forEach((f) => {
       if (f.show && !f.show(values)) return;
       const v = values[f.name];
-      if (f.required && (v === '' || v == null)) e[f.name] = 'This field is required';
+      if (f.required && (v === '' || v == null)) e[f.name] = t('This field is required');
       else if (f.type === 'number' && v !== '' && v != null) {
-        if (isNaN(Number(v))) e[f.name] = 'Must be a number';
-        else if (f.min != null && Number(v) < f.min) e[f.name] = `Must be at least ${f.min}`;
-        else if (f.max != null && Number(v) > f.max) e[f.name] = `Must be at most ${f.max}`;
-      } else if (f.type === 'email' && v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) e[f.name] = 'Enter a valid email';
-      else if (f.minLength && v && String(v).length < f.minLength) e[f.name] = `At least ${f.minLength} characters`;
+        if (isNaN(Number(v))) e[f.name] = t('Must be a number');
+        else if (f.min != null && Number(v) < f.min) e[f.name] = t('Must be at least {n}', { n: f.min });
+        else if (f.max != null && Number(v) > f.max) e[f.name] = t('Must be at most {n}', { n: f.max });
+      } else if (f.type === 'email' && v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) e[f.name] = t('Enter a valid email');
+      else if (f.minLength && v && String(v).length < f.minLength) e[f.name] = t('At least {n} characters', { n: f.minLength });
     });
     setErrors(e);
     return Object.keys(e).length === 0;
@@ -62,7 +64,7 @@ export default function FormModal({ open, title, fields, initial = {}, url, meth
       });
       const body = transform ? transform(clean) : clean;
       const res = await api[method](url, body);
-      toast('Saved successfully');
+      toast(t('Saved successfully'));
       onSaved?.(res.data);
       onClose();
     } catch (err) {
@@ -74,7 +76,7 @@ export default function FormModal({ open, title, fields, initial = {}, url, meth
   };
 
   return (
-    <Modal open={open} title={title} onClose={onClose} size={size}>
+    <Modal open={open} title={tx(title)} onClose={onClose} size={size}>
       <form onSubmit={submit} noValidate>
         <ErrorAlert message={serverError} />
         {children}
@@ -84,33 +86,33 @@ export default function FormModal({ open, title, fields, initial = {}, url, meth
               {f.type === 'checkbox' ? (
                 <label className="flex items-center gap-2 text-sm text-slate-700">
                   <input type="checkbox" className="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500" checked={!!values[f.name]} onChange={(e) => set(f.name, e.target.checked)} />
-                  {f.label}
+                  {tx(f.label)}
                 </label>
               ) : (
                 <>
-                  <label className="label" htmlFor={`f-${f.name}`}>{f.label}{f.required && <span className="text-red-500"> *</span>}</label>
+                  <label className="label" htmlFor={`f-${f.name}`}>{tx(f.label)}{f.required && <span className="text-red-500"> *</span>}</label>
                   {f.type === 'select' ? (
                     <select id={`f-${f.name}`} className={`input ${errors[f.name] ? 'input-error' : ''}`} value={values[f.name] ?? ''}
                       onChange={(e) => { set(f.name, e.target.value); f.onChange?.(e.target.value, set); }} disabled={f.disabled}>
-                      <option value="">{f.placeholder || 'Select...'}</option>
-                      {(typeof f.options === 'function' ? f.options(values) : f.options || []).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                      <option value="">{tx(f.placeholder || 'Select...')}</option>
+                      {(typeof f.options === 'function' ? f.options(values) : f.options || []).map((o) => <option key={o.value} value={o.value}>{tx(o.label)}</option>)}
                     </select>
                   ) : f.type === 'textarea' ? (
-                    <textarea id={`f-${f.name}`} rows={3} className={`input ${errors[f.name] ? 'input-error' : ''}`} value={values[f.name] ?? ''} placeholder={f.placeholder} onChange={(e) => set(f.name, e.target.value)} />
+                    <textarea id={`f-${f.name}`} rows={3} className={`input ${errors[f.name] ? 'input-error' : ''}`} value={values[f.name] ?? ''} placeholder={tx(f.placeholder)} onChange={(e) => set(f.name, e.target.value)} />
                   ) : (
                     <input id={`f-${f.name}`} type={f.type || 'text'} className={`input ${errors[f.name] ? 'input-error' : ''}`} value={values[f.name] ?? ''}
-                      min={f.min} max={f.max} step={f.step || (f.type === 'number' ? 'any' : undefined)} placeholder={f.placeholder} disabled={f.disabled}
+                      min={f.min} max={f.max} step={f.step || (f.type === 'number' ? 'any' : undefined)} placeholder={tx(f.placeholder)} disabled={f.disabled}
                       onChange={(e) => set(f.name, e.target.value)} />
                   )}
                 </>
               )}
-              {errors[f.name] ? <p className="mt-1 text-xs text-red-600">{errors[f.name]}</p> : f.help && <p className="mt-1 text-xs text-slate-500">{f.help}</p>}
+              {errors[f.name] ? <p className="mt-1 text-xs text-red-600">{tx(errors[f.name])}</p> : f.help && <p className="mt-1 text-xs text-slate-500">{tx(f.help)}</p>}
             </div>
           ))}
         </div>
         <div className="mt-6 flex justify-end gap-2">
-          <button type="button" className="btn-secondary" onClick={onClose} disabled={busy}>Cancel</button>
-          <button type="submit" className="btn-primary" disabled={busy}>{busy && <Spinner className="h-4 w-4 text-white" />}{submitText}</button>
+          <button type="button" className="btn-secondary" onClick={onClose} disabled={busy}>{t('Cancel')}</button>
+          <button type="submit" className="btn-primary" disabled={busy}>{busy && <Spinner className="h-4 w-4 text-white" />}{tx(submitText)}</button>
         </div>
       </form>
     </Modal>

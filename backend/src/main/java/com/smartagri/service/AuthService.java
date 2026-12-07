@@ -82,6 +82,7 @@ public class AuthService {
         u.setPhone(req.phone().trim());
         u.setLocation(req.location().trim());
         u.setRole(req.role());
+        u.setLanguage(req.language() == null ? "en" : req.language());
         u.setActive(true);
         users.save(u);
         audit.log(u.getEmail(), "REGISTER", "User", u.getId(), "Self registration as " + u.getRole());

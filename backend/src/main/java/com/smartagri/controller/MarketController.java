@@ -71,6 +71,31 @@ public class MarketController {
     @GetMapping("/products/{id}")
     public Product product(@PathVariable("id") Long id) { return market.product(id); }
 
+    @PatchMapping("/products/{id}/publish")
+    @PreAuthorize("hasAnyRole('ADMIN','FARMER')")
+    public Product publish(@PathVariable("id") Long id, @RequestParam("value") boolean value) { return market.publish(id, value); }
+
+    @PatchMapping("/products/{id}/availability")
+    @PreAuthorize("hasAnyRole('ADMIN','FARMER')")
+    public Product availability(@PathVariable("id") Long id, @Valid @RequestBody AvailabilityRequest req) { return market.updateAvailability(id, req); }
+
+    @PostMapping(value = "/products/{id}/images", consumes = org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasAnyRole('ADMIN','FARMER')")
+    public Product addImage(@PathVariable("id") Long id, @RequestParam("file") org.springframework.web.multipart.MultipartFile file) { return market.addImage(id, file); }
+
+    @DeleteMapping("/products/{id}/images/{name:[a-f0-9-]+\\.(?:jpg|png|webp)}")
+    @PreAuthorize("hasAnyRole('ADMIN','FARMER')")
+    public Product removeImage(@PathVariable("id") Long id, @PathVariable("name") String name) { return market.removeImage(id, name); }
+
+    /** Public product photo (used directly in <img> tags, no token needed). */
+    @GetMapping("/products/images/{name:[a-f0-9-]+\\.(?:jpg|png|webp)}")
+    public org.springframework.http.ResponseEntity<org.springframework.core.io.Resource> image(@PathVariable("name") String name) {
+        var type = name.endsWith(".png") ? org.springframework.http.MediaType.IMAGE_PNG
+                : name.endsWith(".webp") ? org.springframework.http.MediaType.parseMediaType("image/webp") : org.springframework.http.MediaType.IMAGE_JPEG;
+        return org.springframework.http.ResponseEntity.ok().contentType(type)
+                .header(org.springframework.http.HttpHeaders.CACHE_CONTROL, "public, max-age=86400").body(market.image(name));
+    }
+
     /** Admin moderation of listings. */
     @PatchMapping("/products/{id}/active")
     @PreAuthorize("hasRole('ADMIN')")

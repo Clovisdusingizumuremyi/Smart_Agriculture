@@ -34,6 +34,7 @@ public class DashboardService {
     private final SubscriptionRepository subscriptions;
     private final SubscriptionService subscriptionService;
     private final AuditLogRepository auditLogs;
+    private final CartService cartService;
 
     public DashboardService(AccessService access, UserRepository users, FarmRepository farmRepo, FarmService farmService,
                             CropService cropService, IrrigationService irrigationService, SensorService sensorService,
@@ -41,7 +42,8 @@ public class DashboardService {
                             MarketService marketService, FinanceService financeService, TaskService taskService,
                             CropRepository crops, ProductRepository products, MarketOrderRepository orders,
                             PaymentRepository payments, SubscriptionRepository subscriptions,
-                            SubscriptionService subscriptionService, AuditLogRepository auditLogs) {
+                            SubscriptionService subscriptionService, AuditLogRepository auditLogs, CartService cartService) {
+        this.cartService = cartService;
         this.access = access;
         this.users = users;
         this.farmRepo = farmRepo;
@@ -144,7 +146,6 @@ public class DashboardService {
         List<PlantingRecord> plantings = cropService.plantings();
         List<HarvestRecord> harvests = harvestService.list();
         List<DiseaseReport> diseases = diseaseService.list();
-        List<Task> tasks = taskService.list();
 
         m.put("totalFarms", farms.size());
         m.put("totalFields", fields.size());
@@ -171,10 +172,6 @@ public class DashboardService {
             x.put("lastReadingAt", s.getLastReadingAt());
             return x;
         }).toList());
-        List<Task> open = tasks.stream().filter(t -> t.getStatus() == TaskStatus.TODO || t.getStatus() == TaskStatus.IN_PROGRESS).toList();
-        m.put("openTasks", open.size());
-        m.put("tasksByStatus", countBy(tasks, t -> t.getStatus().name()));
-        m.put("upcomingTasks", open.stream().sorted(Comparator.comparing(Task::getDueDate, Comparator.nullsLast(Comparator.naturalOrder()))).limit(6).toList());
         m.put("upcomingHarvests", plantings.stream()
                 .filter(p -> p.getStatus() == PlantingStatus.ACTIVE && p.getExpectedHarvestDate() != null
                         && !p.getExpectedHarvestDate().isAfter(LocalDate.now().plusDays(30)))
@@ -185,6 +182,10 @@ public class DashboardService {
                 "stock", i.getStockQuantity(), "reorderLevel", i.getReorderLevel(), "unit", i.getUnit())).toList());
         List<MarketOrder> myOrders = marketService.orders();
         m.put("pendingOrders", myOrders.stream().filter(o -> o.getStatus() == OrderStatus.PENDING).count());
+        List<Map<String, Object>> interest = cartService.interest();
+        m.put("productsInCarts", interest.size());
+        m.put("buyersWithCarts", interest.stream().mapToInt(r -> (int) r.get("buyerCount")).sum());
+        m.put("cartPotentialValue", interest.stream().map(r -> (BigDecimal) r.get("potentialValue")).reduce(BigDecimal.ZERO, BigDecimal::add));
         m.put("finance", financeService.summary(null, null, null, "month"));
         return m;
     }

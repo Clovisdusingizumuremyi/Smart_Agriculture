@@ -50,6 +50,13 @@ public class FileStorageService {
         }
     }
 
+    /** Stores a bundled image (e.g. demo product photos from the classpath). */
+    public String storeStream(InputStream in, String ext) throws IOException {
+        String name = UUID.randomUUID() + ext;
+        Files.copy(in, root.resolve(name), StandardCopyOption.REPLACE_EXISTING);
+        return name;
+    }
+
     public Resource load(String name) {
         Path p = root.resolve(name).normalize();
         if (!p.startsWith(root)) throw ApiException.forbidden(); // path traversal guard

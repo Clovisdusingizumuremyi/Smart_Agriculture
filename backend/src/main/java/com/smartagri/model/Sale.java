@@ -22,6 +22,12 @@ public class Sale extends BaseEntity {
     @JsonIgnoreProperties({"farmer", "harvest", "description"})
     private Product product;
 
+    /** Optional: the crop planting (crop + field + season) this record belongs to, for profit/loss per crop. */
+    @ManyToOne
+    @JoinColumn(name = "planting_id")
+    @JsonIgnoreProperties({"field", "variety", "notes", "seedQuantityKg", "expectedYieldKg", "harvestReminderSent", "createdAt", "updatedAt"})
+    private PlantingRecord planting;
+
     @Column(name = "order_id")
     private Long orderId;
 

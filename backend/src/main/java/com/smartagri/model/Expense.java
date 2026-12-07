@@ -22,6 +22,12 @@ public class Expense extends BaseEntity {
     @JsonIgnoreProperties({"owner", "description", "createdAt", "updatedAt"})
     private Farm farm;
 
+    /** Optional: the crop planting (crop + field + season) this record belongs to, for profit/loss per crop. */
+    @ManyToOne
+    @JoinColumn(name = "planting_id")
+    @JsonIgnoreProperties({"field", "variety", "notes", "seedQuantityKg", "expectedYieldKg", "harvestReminderSent", "createdAt", "updatedAt"})
+    private PlantingRecord planting;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private Enums.ExpenseCategory category;

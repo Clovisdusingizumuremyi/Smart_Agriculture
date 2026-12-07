@@ -11,4 +11,5 @@ import java.util.*;
 public interface ExpenseRepository extends JpaRepository<Expense, Long> {
     List<Expense> findByFarmerIdOrderByExpenseDateDesc(Long farmerId);
     List<Expense> findAllByOrderByExpenseDateDesc();
+    List<Expense> findByPlantingIdOrderByExpenseDateAsc(Long plantingId);
 }

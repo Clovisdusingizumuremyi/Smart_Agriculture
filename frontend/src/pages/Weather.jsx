@@ -3,6 +3,7 @@ import { Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSun, Dro
 import { useApi } from '../utils/useApi';
 import { EmptyState, ErrorAlert, Loading, PageHeader, StatCard } from '../components/ui';
 import { dateTime, num } from '../utils/format';
+import { t, tText } from '../i18n';
 
 function WeatherIcon({ code, className = 'h-6 w-6' }) {
   const c = code ?? -1;
@@ -19,9 +20,9 @@ export default function Weather() {
 
   return (
     <div>
-      <PageHeader icon={CloudSun} title="Weather" subtitle="Current conditions and 7-day forecast for each farm (source: Open-Meteo)"
-        actions={<select className="input w-64" value={farmId} onChange={(e) => setFarmId(e.target.value)} aria-label="Farm">{farms.data.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</select>} />
-      {farms.loading ? <Loading /> : farms.data.length === 0 ? <div className="card"><EmptyState title="No farms" text="Register a farm with coordinates to see its weather." /></div> : (
+      <PageHeader icon={CloudSun} title={t('Weather')} subtitle="Current conditions and 7-day forecast for each farm (source: Open-Meteo)"
+        actions={<select className="input w-64" value={farmId} onChange={(e) => setFarmId(e.target.value)} aria-label={t('Farm')}>{farms.data.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</select>} />
+      {farms.loading ? <Loading /> : farms.data.length === 0 ? <div className="card"><EmptyState title={t('No farms')} text="Register a farm with coordinates to see its weather." /></div> : (
         <>
           <ErrorAlert message={weather.error} onRetry={weather.reload} />
           {weather.loading ? <Loading text="Fetching weather..." /> : w && (
@@ -31,9 +32,9 @@ export default function Weather() {
                   <div>
                     <p className="text-sm text-white/80">{w.farmName} · {w.location}</p>
                     <div className="mt-2 flex items-center gap-4"><WeatherIcon code={w.current.weatherCode} className="h-14 w-14" /><span className="text-5xl font-semibold">{num(w.current.temperature)}°C</span></div>
-                    <p className="mt-1 text-lg">{w.current.description}</p>
+                    <p className="mt-1 text-lg">{tText(w.current.description)}</p>
                   </div>
-                  <p className="text-xs text-white/70">Updated {dateTime(w.current.time)}<br />Data: {w.source}</p>
+                  <p className="text-xs text-white/70">{t('Updated')}{' '}{dateTime(w.current.time)}<br />{t('Data:')}{' '}{w.source}</p>
                 </div>
                 <div className="grid grid-cols-2 gap-4 p-4 sm:grid-cols-4">
                   <StatCard label="Humidity" value={`${num(w.current.humidity, 0)}%`} icon={Droplets} tone="blue" />
@@ -43,15 +44,15 @@ export default function Weather() {
                 </div>
               </div>
               <div className="card p-5">
-                <h3 className="mb-3 flex items-center gap-2 font-semibold"><Lightbulb className="h-5 w-5 text-amber-500" />Farming advice</h3>
-                <ul className="list-disc space-y-1 pl-5 text-sm text-slate-700">{w.advice.map((a) => <li key={a}>{a}</li>)}</ul>
+                <h3 className="mb-3 flex items-center gap-2 font-semibold"><Lightbulb className="h-5 w-5 text-amber-500" />{t('Farming advice')}</h3>
+                <ul className="list-disc space-y-1 pl-5 text-sm text-slate-700">{w.advice.map((a) => <li key={a}>{tText(a)}</li>)}</ul>
               </div>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
                 {w.forecast.map((d) => (
                   <div key={d.date} className="card p-4 text-center">
                     <p className="text-sm font-medium text-slate-700">{new Date(d.date).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' })}</p>
                     <WeatherIcon code={d.weatherCode} className="mx-auto my-2 h-8 w-8 text-sky-600" />
-                    <p className="text-xs text-slate-500">{d.description}</p>
+                    <p className="text-xs text-slate-500">{tText(d.description)}</p>
                     <p className="mt-2 text-sm"><span className="font-semibold">{num(d.tempMax, 0)}°</span> <span className="text-slate-400">{num(d.tempMin, 0)}°</span></p>
                     <p className="mt-1 text-xs text-sky-700">{num(d.precipitationSum)} mm · {d.precipitationProbability ?? '—'}%</p>
                   </div>
@@ -59,9 +60,9 @@ export default function Weather() {
               </div>
               {w.history?.length > 0 && (
                 <div className="card p-5">
-                  <h3 className="mb-3 font-semibold">Recorded weather history</h3>
-                  <div className="overflow-x-auto"><table className="min-w-full text-sm"><thead><tr><th className="th">Time</th><th className="th">Temp</th><th className="th">Humidity</th><th className="th">Rain</th><th className="th">Conditions</th></tr></thead>
-                    <tbody className="divide-y divide-slate-100">{w.history.map((h) => <tr key={h.id}><td className="td">{dateTime(h.recordedAt)}</td><td className="td">{num(h.temperatureC)}°C</td><td className="td">{num(h.humidity, 0)}%</td><td className="td">{num(h.precipitationMm)} mm</td><td className="td">{h.summary}</td></tr>)}</tbody></table></div>
+                  <h3 className="mb-3 font-semibold">{t('Recorded weather history')}</h3>
+                  <div className="overflow-x-auto"><table className="min-w-full text-sm"><thead><tr><th className="th">{t('Time')}</th><th className="th">{t('Temp')}</th><th className="th">{t('Humidity')}</th><th className="th">{t('Rain')}</th><th className="th">{t('Conditions')}</th></tr></thead>
+                    <tbody className="divide-y divide-slate-100">{w.history.map((h) => <tr key={h.id}><td className="td">{dateTime(h.recordedAt)}</td><td className="td">{num(h.temperatureC)}°C</td><td className="td">{num(h.humidity, 0)}%</td><td className="td">{num(h.precipitationMm)} mm</td><td className="td">{tText(h.summary)}</td></tr>)}</tbody></table></div>
                 </div>
               )}
             </div>

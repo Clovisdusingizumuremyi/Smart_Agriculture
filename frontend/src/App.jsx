@@ -15,6 +15,7 @@ import Farms from './pages/Farms';
 import FarmDetail from './pages/FarmDetail';
 import Fields from './pages/Fields';
 import Crops from './pages/Crops';
+import CropFinance from './pages/CropFinance';
 import Irrigation from './pages/Irrigation';
 import Soil from './pages/Soil';
 import Weather from './pages/Weather';
@@ -25,12 +26,12 @@ import Advisory from './pages/Advisory';
 import Harvests from './pages/Harvests';
 import Marketplace from './pages/Marketplace';
 import BuyerMarketplace from './pages/BuyerMarketplace';
+import ProductDetails from './pages/ProductDetails';
 import Cart from './pages/Cart';
 import Orders from './pages/Orders';
 import Sales from './pages/Sales';
 import Finance from './pages/Finance';
 import Reports from './pages/Reports';
-import Tasks from './pages/Tasks';
 import Subscription from './pages/Subscription';
 import Users from './pages/Users';
 import AdminProducts from './pages/AdminProducts';
@@ -111,7 +112,7 @@ export default function App() {
         <Route path="farms/:id" element={<FarmDetail />} />
         <Route path="fields" element={<Fields />} />
         <Route path="crops" element={<Crops />} />
-        <Route path="tasks" element={<Tasks />} />
+        <Route path="crops/:id/finance" element={<CropFinance />} />
         <Route path="harvests" element={<Harvests />} />
         <Route path="irrigation" element={<Irrigation />} />
         <Route path="soil" element={<Soil />} />
@@ -121,6 +122,7 @@ export default function App() {
         <Route path="ai" element={<AiDetect />} />
         <Route path="advisory" element={<Advisory />} />
         <Route path="marketplace" element={<Marketplace />} />
+        <Route path="marketplace/:id" element={<ProductDetails />} />
         <Route path="orders" element={<Orders />} />
         <Route path="sales" element={<Sales />} />
         <Route path="finance" element={<Finance />} />
@@ -135,6 +137,7 @@ export default function App() {
         <Route index element={<Navigate to="dashboard" replace />} />
         <Route path="dashboard" element={<BuyerHome />} />
         <Route path="marketplace" element={<BuyerMarketplace />} />
+        <Route path="products/:id" element={<ProductDetails />} />
         <Route path="cart" element={<Cart />} />
         <Route path="orders" element={<Orders />} />
         {shared.map(([p, el]) => <Route key={p} path={p} element={el} />)}

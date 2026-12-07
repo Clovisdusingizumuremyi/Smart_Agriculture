@@ -46,6 +46,10 @@ public class AuthController {
     @PutMapping("/profile")
     public User profile(@Valid @RequestBody ProfileRequest req) { return userService.updateProfile(req); }
 
+    /** Saves the preferred interface language (en, rw, fr) on the account. */
+    @PatchMapping("/language")
+    public User language(@Valid @RequestBody LanguageRequest req) { return userService.updateLanguage(req.language()); }
+
     @PutMapping("/password")
     public Map<String, String> changePassword(@Valid @RequestBody ChangePasswordRequest req) {
         auth.changePassword(access.currentUser(), req);

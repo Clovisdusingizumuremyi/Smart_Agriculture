@@ -1,3 +1,5 @@
+import { currentLocale, t } from '../i18n';
+
 export const money = (v) =>
   v == null ? '—' : `RWF ${Number(v).toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
 
@@ -7,18 +9,23 @@ export const num = (v, digits = 1) =>
 export const date = (v) => {
   if (!v) return '—';
   const d = new Date(v);
-  return isNaN(d) ? v : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+  return isNaN(d) ? v : safeDate(d, { day: '2-digit', month: 'short', year: 'numeric' });
 };
 
 export const dateTime = (v) => {
   if (!v) return '—';
   const d = new Date(v);
-  return isNaN(d) ? v : d.toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  return isNaN(d) ? v : safeDate(d, { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 };
 
-/** FARM_MANAGER -> Farm Manager */
+/** Date formatting in the interface language (falls back to English if the browser lacks the locale). */
+function safeDate(d, opts) {
+  try { return d.toLocaleString(currentLocale(), opts); } catch { return d.toLocaleString('en-GB', opts); }
+}
+
+/** UNDER_REVIEW -> Under Review (translated) */
 export const label = (v) =>
-  v == null ? '—' : String(v).toLowerCase().split('_').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+  v == null ? '—' : t(String(v).toLowerCase().split('_').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' '));
 
 export const today = () => new Date().toISOString().slice(0, 10);
 

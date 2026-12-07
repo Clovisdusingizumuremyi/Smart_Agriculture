@@ -19,9 +19,11 @@ public class FinanceService {
     private final ExpenseRepository expenses;
     private final SaleRepository sales;
     private final FarmRepository farms;
+    private final com.smartagri.repository.PlantingRecordRepository plantings;
     private final AccessService access;
 
-    public FinanceService(ExpenseRepository expenses, SaleRepository sales, FarmRepository farms, AccessService access) {
+    public FinanceService(ExpenseRepository expenses, SaleRepository sales, FarmRepository farms, AccessService access, com.smartagri.repository.PlantingRecordRepository plantings) {
+        this.plantings = plantings;
         this.expenses = expenses;
         this.sales = sales;
         this.farms = farms;
@@ -61,7 +63,15 @@ public class FinanceService {
     }
 
     private void apply(Expense e, ExpenseRequest req) {
-        if (req.farmId() != null) {
+        e.setPlanting(null);
+        if (req.plantingId() != null) {
+            // a crop cost: belongs to that planting and to the farm where it grows
+            PlantingRecord p = plantings.findById(req.plantingId()).orElseThrow(() -> ApiException.notFound("Planting"));
+            Farm pf = p.getField().getFarm();
+            if (!Objects.equals(pf.getOwner().getId(), e.getFarmer().getId())) throw ApiException.badRequest("This crop belongs to another farmer");
+            e.setPlanting(p);
+            e.setFarm(pf);
+        } else if (req.farmId() != null) {
             Farm f = farms.findById(req.farmId()).orElseThrow(() -> ApiException.notFound("Farm"));
             if (!Objects.equals(f.getOwner().getId(), e.getFarmer().getId())) throw ApiException.badRequest("Farm belongs to another farmer");
             e.setFarm(f);
@@ -122,7 +132,18 @@ public class FinanceService {
         m.put("to", end);
         m.put("totalExpenses", totalExpenses);
         m.put("totalRevenue", totalRevenue);
-        m.put("profit", totalRevenue.subtract(totalExpenses));
+        BigDecimal profit = totalRevenue.subtract(totalExpenses);
+        BigDecimal marketplaceRevenue = sl.stream().filter(s -> s.getOrderId() != null).map(Sale::getTotalAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+        m.put("profit", profit);
+        // PROFIT when revenue > expenses, LOSS when expenses > revenue
+        m.put("result", profit.signum() > 0 ? "PROFIT" : profit.signum() < 0 ? "LOSS" : "BREAK_EVEN");
+        m.put("marginPercent", totalRevenue.signum() == 0 ? null
+                : profit.multiply(BigDecimal.valueOf(100)).divide(totalRevenue, 1, java.math.RoundingMode.HALF_UP));
+        m.put("marketplaceRevenue", marketplaceRevenue);
+        m.put("directRevenue", totalRevenue.subtract(marketplaceRevenue));
+        m.put("recordedExpenses", totalExpenses.subtract(commissions));
+        m.put("salesCount", sl.size());
+        m.put("expenseCount", ex.size());
         m.put("marketplaceCommissions", commissions);
         m.put("expensesByCategory", byCategory.entrySet().stream().map(e -> Map.of("category", e.getKey(), "amount", e.getValue())).toList());
         m.put("series", series.entrySet().stream().map(e -> Map.of(

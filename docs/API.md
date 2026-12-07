@@ -129,3 +129,23 @@ Roles are now **ADMIN, FARMER, BUYER** only ("farm roles" above = ADMIN and FARM
 | POST/PUT/DELETE | /advisory[/{id}] | ADMIN | `{title, category, cropName, summary, content, published}` |
 
 `402 Payment Required` is returned when a Free-plan limit is reached (farms, active listings, AI scans per month, sensors).
+
+---
+## v3 – Farmer–buyer direct contact
+| Method | Path | Access | Notes |
+|---|---|---|---|
+| POST | /products | FARMER | creates a **draft** (`active=false`); fields `name, category, description, pricePerUnit, unit, quantityAvailable, location, availability, harvestId?` |
+| PATCH | /products/{id}/publish?value=true\|false | owner, ADMIN | publishing requires category, description, location, quantity > 0, ≥ 1 photo and at least one visible contact method |
+| PATCH | /products/{id}/availability | owner, ADMIN | `{availability: AVAILABLE\|LIMITED\|SOLD_OUT, quantityAvailable?}` (0 ⇒ SOLD_OUT) |
+| POST | /products/{id}/images | owner, ADMIN | multipart `file` (JPEG/PNG/WEBP ≤ 5 MB), max 5 photos; first = cover |
+| DELETE | /products/{id}/images/{file} | owner, ADMIN | removing the last photo unpublishes the product |
+| GET | /products/images/{file} | **public** | photo of an existing product (used in `<img>` tags) |
+| GET | /products/{id} | any logged-in user | unpublished ⇒ 404 except owner/admin; buyer visits increment `viewCount` |
+| PUT | /auth/profile | any | + `whatsappNumber, contactEmail, showWhatsapp, showEmail` (validated) |
+
+Every product JSON contains `contact` (only when published), built from the **product owner's** profile and privacy settings:
+```json
+"contact": { "farmerName": "Jean Habimana", "location": "Musanze", "whatsapp": "250788123456", "email": "greenvalley.farm@example.com" }
+```
+`whatsapp` is international digits without `+` (local `07…` numbers get `250`), ready for `https://wa.me/{whatsapp}?text=…`.
+The raw `phone`/`email` of the farmer are never included in product data. Contact links are built in `frontend/src/utils/contact.js`.

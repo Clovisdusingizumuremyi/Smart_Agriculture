@@ -11,4 +11,5 @@ import java.util.*;
 public interface HarvestRecordRepository extends JpaRepository<HarvestRecord, Long> {
     List<HarvestRecord> findByPlantingFieldFarmIdInOrderByHarvestDateDesc(Collection<Long> farmIds);
     List<HarvestRecord> findAllByOrderByHarvestDateDesc();
+    List<HarvestRecord> findByPlantingIdOrderByHarvestDateAsc(Long plantingId);
 }

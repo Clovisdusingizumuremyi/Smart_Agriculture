@@ -7,6 +7,7 @@ import { useCart } from '../context/CartContext';
 import { useToast } from '../components/Toast';
 import { ConfirmDialog, EmptyState, ErrorAlert, InfoAlert, PageHeader, Spinner } from '../components/ui';
 import { PAYMENT_METHODS, label, money, num } from '../utils/format';
+import { t } from '../i18n';
 
 /** Buyer cart & checkout (/buyer/cart). Items from different farmers become separate orders. */
 export default function Cart() {
@@ -32,7 +33,7 @@ export default function Cart() {
     setError('');
     try {
       const { data } = await api.post('/orders/checkout', { ...form, items: cart.items.map((i) => ({ productId: i.productId, quantity: Number(i.quantity) })) });
-      cart.clear();
+      cart.reload(); // ordered products were removed from the cart by the server
       toast(`${data.length} order${data.length > 1 ? 's' : ''} placed. The farmer${data.length > 1 ? 's' : ''} will confirm soon.`);
       navigate('/buyer/orders');
     } catch (err) {
@@ -46,27 +47,27 @@ export default function Cart() {
   if (cart.count === 0) {
     return (
       <div>
-        <PageHeader icon={ShoppingCart} title="Cart" />
-        <div className="card"><EmptyState title="Your cart is empty" text="Browse the marketplace and add products." action={<Link to="/buyer/marketplace" className="btn-primary">Go to marketplace</Link>} /></div>
+        <PageHeader icon={ShoppingCart} title={t('Cart')} />
+        <div className="card"><EmptyState title={t('Your cart is empty')} text="Browse the marketplace and add products." action={<Link to="/buyer/marketplace" className="btn-primary">{t('Go to marketplace')}</Link>} /></div>
       </div>
     );
   }
 
   return (
     <div>
-      <PageHeader icon={ShoppingCart} title="Cart" subtitle={`${cart.count} product${cart.count > 1 ? 's' : ''} from ${Object.keys(byFarmer).length} farmer${Object.keys(byFarmer).length > 1 ? 's' : ''}`}
-        actions={<button className="btn-secondary" onClick={() => setConfirmClear(true)}><Trash2 className="h-4 w-4" />Empty cart</button>} />
+      <PageHeader icon={ShoppingCart} title={t('Cart')} subtitle={`${cart.count} product${cart.count > 1 ? 's' : ''} from ${Object.keys(byFarmer).length} farmer${Object.keys(byFarmer).length > 1 ? 's' : ''}`}
+        actions={<button className="btn-secondary" onClick={() => setConfirmClear(true)}><Trash2 className="h-4 w-4" />{t('Empty cart')}</button>} />
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
           {Object.entries(byFarmer).map(([farmer, items]) => (
             <div key={farmer} className="card overflow-hidden">
-              <div className="border-b border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-medium text-slate-700">Sold by {farmer}</div>
+              <div className="border-b border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-medium text-slate-700">{t('Sold by')}{' '}{farmer}</div>
               <ul className="divide-y divide-slate-100">
                 {items.map((i) => {
                   const bad = !(Number(i.quantity) > 0) || Number(i.quantity) > Number(i.max);
                   return (
                     <li key={i.productId} className="flex flex-wrap items-center gap-3 p-4">
-                      <div className="min-w-0 flex-1"><p className="font-medium text-slate-800">{i.name}</p><p className="text-xs text-slate-500">{money(i.pricePerUnit)} / {i.unit} · max {num(i.max)} {i.unit}</p></div>
+                      <div className="min-w-0 flex-1"><p className="font-medium text-slate-800">{i.name}</p><p className="text-xs text-slate-500">{money(i.pricePerUnit)} / {t(i.unit)} · max {num(i.max)} {t(i.unit)}</p></div>
                       <div>
                         <input type="number" min="0.01" max={i.max} step="any" className={`input w-28 text-center ${bad ? 'input-error' : ''}`} value={i.quantity}
                           onChange={(e) => cart.update(i.productId, e.target.value)} aria-label={`Quantity of ${i.name}`} />
@@ -82,28 +83,28 @@ export default function Cart() {
           ))}
         </div>
         <div className="card h-fit space-y-4 p-5">
-          <h3 className="font-semibold">Checkout</h3>
+          <h3 className="font-semibold">{t('Checkout')}</h3>
           <ErrorAlert message={error} />
           <div>
-            <label className="label" htmlFor="addr">Delivery address <span className="text-red-500">*</span></label>
+            <label className="label" htmlFor="addr">{t('Delivery address')}{' '}<span className="text-red-500">*</span></label>
             <input id="addr" className={`input ${errors.deliveryAddress ? 'input-error' : ''}`} value={form.deliveryAddress} onChange={(e) => setForm({ ...form, deliveryAddress: e.target.value })} />
             {errors.deliveryAddress && <p className="mt-1 text-xs text-red-600">{errors.deliveryAddress}</p>}
           </div>
-          <div><label className="label" htmlFor="ph">Contact phone</label><input id="ph" className="input" value={form.buyerPhone} onChange={(e) => setForm({ ...form, buyerPhone: e.target.value })} /></div>
+          <div><label className="label" htmlFor="ph">{t('Contact phone')}</label><input id="ph" className="input" value={form.buyerPhone} onChange={(e) => setForm({ ...form, buyerPhone: e.target.value })} /></div>
           <div>
-            <label className="label" htmlFor="pm">Payment method</label>
+            <label className="label" htmlFor="pm">{t('Payment method')}</label>
             <select id="pm" className="input" value={form.paymentMethod} onChange={(e) => setForm({ ...form, paymentMethod: e.target.value })}>
               {PAYMENT_METHODS.map((m) => <option key={m} value={m}>{label(m)}</option>)}
             </select>
-            <p className="mt-1 text-xs text-slate-500">{form.paymentMethod === 'CASH_ON_DELIVERY' ? 'Pay the farmer when the order is delivered.' : 'You pay online after the farmer accepts the order.'}</p>
+            <p className="mt-1 text-xs text-slate-500">{t(form.paymentMethod === 'CASH_ON_DELIVERY' ? 'Pay the farmer when the order is delivered.' : 'You pay online after the farmer accepts the order.')}</p>
           </div>
-          <div><label className="label" htmlFor="msg">Message to farmer(s)</label><textarea id="msg" rows={2} className="input" value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} /></div>
-          <div className="flex items-center justify-between border-t border-slate-200 pt-4"><span className="text-slate-600">Total</span><span className="text-xl font-semibold text-slate-900">{money(cart.total)}</span></div>
-          {Object.keys(byFarmer).length > 1 && <InfoAlert>Your cart contains products from several farmers, so one order will be created per farmer.</InfoAlert>}
-          <button className="btn-primary w-full py-2.5" disabled={busy || invalid} onClick={checkout}>{busy && <Spinner className="h-4 w-4 text-white" />}Place order</button>
+          <div><label className="label" htmlFor="msg">{t('Message to farmer(s)')}</label><textarea id="msg" rows={2} className="input" value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} /></div>
+          <div className="flex items-center justify-between border-t border-slate-200 pt-4"><span className="text-slate-600">{t('Total')}</span><span className="text-xl font-semibold text-slate-900">{money(cart.total)}</span></div>
+          {Object.keys(byFarmer).length > 1 && <InfoAlert>{t('Your cart contains products from several farmers, so one order will be created per farmer.')}</InfoAlert>}
+          <button className="btn-primary w-full py-2.5" disabled={busy || invalid} onClick={checkout}>{busy && <Spinner className="h-4 w-4 text-white" />}{t('Place order')}</button>
         </div>
       </div>
-      <ConfirmDialog open={confirmClear} title="Empty cart?" message="All products will be removed from your cart." confirmText="Empty cart"
+      <ConfirmDialog open={confirmClear} title={t('Empty cart?')} message="All products will be removed from your cart." confirmText="Empty cart"
         onConfirm={() => { cart.clear(); setConfirmClear(false); }} onClose={() => setConfirmClear(false)} />
     </div>
   );

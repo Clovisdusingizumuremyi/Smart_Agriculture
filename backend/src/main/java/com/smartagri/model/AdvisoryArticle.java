@@ -28,6 +28,14 @@ public class AdvisoryArticle extends BaseEntity {
     @Column(nullable = false, length = 8000)
     private String content;
 
+    // ---- translations (optional; the interface falls back to the English text) ----
+    @Column(name = "title_rw", length = 150) private String titleRw;
+    @Column(name = "summary_rw", length = 300) private String summaryRw;
+    @Column(name = "content_rw", length = 8000) private String contentRw;
+    @Column(name = "title_fr", length = 150) private String titleFr;
+    @Column(name = "summary_fr", length = 300) private String summaryFr;
+    @Column(name = "content_fr", length = 8000) private String contentFr;
+
     @Column(nullable = false)
     private boolean published = true;
 

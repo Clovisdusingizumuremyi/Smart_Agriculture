@@ -8,6 +8,7 @@ import DataTable from '../components/DataTable';
 import FormModal from '../components/FormModal';
 import { Badge, ConfirmDialog, EmptyState, ErrorAlert, Loading, PageHeader, StatCard, Tabs } from '../components/ui';
 import { SCHEDULE_STATUS, dateTime, enumOptions, money, nowLocal, num } from '../utils/format';
+import { t } from '../i18n';
 
 export default function Irrigation() {
   const { hasRole } = useAuth();
@@ -26,10 +27,10 @@ export default function Irrigation() {
 
   return (
     <div>
-      <PageHeader icon={Droplets} title="Irrigation" subtitle="Plan irrigation, record water usage and review history"
+      <PageHeader icon={Droplets} title={t('Irrigation')} subtitle="Plan irrigation, record water usage and review history"
         actions={<>
-          {canPlan && <button className="btn-secondary" onClick={() => sCrud.setForm({ mode: 'create' })}><CalendarClock className="h-4 w-4" />Schedule</button>}
-          {canRecord && <button className="btn-primary" onClick={() => rCrud.setForm({ mode: 'create' })}><Plus className="h-4 w-4" />Record irrigation</button>}
+          {canPlan && <button className="btn-secondary" onClick={() => sCrud.setForm({ mode: 'create' })}><CalendarClock className="h-4 w-4" />{t('Schedule')}</button>}
+          {canRecord && <button className="btn-primary" onClick={() => rCrud.setForm({ mode: 'create' })}><Plus className="h-4 w-4" />{t('Record irrigation')}</button>}
         </>} />
       {summary.data && (
         <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -41,13 +42,13 @@ export default function Irrigation() {
       {summary.data?.byMonth?.length > 0 && (
         <div className="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
           <div className="card p-5">
-            <h3 className="mb-3 font-semibold">Water usage per month (litres)</h3>
+            <h3 className="mb-3 font-semibold">{t('Water usage per month (litres)')}</h3>
             <ResponsiveContainer width="100%" height={220}>
               <BarChart data={summary.data.byMonth}><CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" /><XAxis dataKey="month" /><YAxis /><Tooltip formatter={(v) => `${num(v)} L`} /><Bar dataKey="liters" fill="#0ea5e9" radius={[4, 4, 0, 0]} /></BarChart>
             </ResponsiveContainer>
           </div>
           <div className="card p-5">
-            <h3 className="mb-3 font-semibold">Water usage per field (litres)</h3>
+            <h3 className="mb-3 font-semibold">{t('Water usage per field (litres)')}</h3>
             <ResponsiveContainer width="100%" height={220}>
               <BarChart data={summary.data.byField} layout="vertical" margin={{ left: 40 }}><CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" /><XAxis type="number" /><YAxis type="category" dataKey="name" width={150} tick={{ fontSize: 11 }} /><Tooltip formatter={(v) => `${num(v)} L`} /><Bar dataKey="liters" fill="#16a34a" radius={[0, 4, 4, 0]} /></BarChart>
             </ResponsiveContainer>
@@ -58,7 +59,7 @@ export default function Irrigation() {
       <ErrorAlert message={schedules.error || records.error} />
       {tab === 'schedules' ? (schedules.loading ? <Loading /> : (
         <DataTable rows={schedules.data} filter={{ label: 'statuses', options: enumOptions(SCHEDULE_STATUS), get: (r) => r.status }}
-          empty={<EmptyState title="No irrigation schedules" />}
+          empty={<EmptyState title={t('No irrigation schedules')} />}
           columns={[
             { key: 'scheduledAt', header: 'When', render: (r) => dateTime(r.scheduledAt) },
             { key: 'field', header: 'Field', render: (r) => `${r.field.farm.name} / ${r.field.name}`, search: (r) => `${r.field.farm.name} ${r.field.name}` },
@@ -67,7 +68,7 @@ export default function Irrigation() {
             { key: 'status', header: 'Status', render: (r) => <Badge value={r.status} /> },
             { key: 'a', header: '', render: (r) => (
               <div className="flex justify-end gap-1">
-                {r.status === 'PENDING' && canRecord && <button className="btn-secondary btn-sm" onClick={() => rCrud.setForm({ mode: 'create', row: r })}>Mark done</button>}
+                {r.status === 'PENDING' && canRecord && <button className="btn-secondary btn-sm" onClick={() => rCrud.setForm({ mode: 'create', row: r })}>{t('Mark done')}</button>}
                 {canPlan && <button className="btn-ghost" onClick={() => sCrud.setForm({ mode: 'edit', row: r })}><Pencil className="h-4 w-4" /></button>}
                 {canPlan && <button className="btn-ghost text-red-600" onClick={() => sCrud.setConfirm({ url: `/irrigation/schedules/${r.id}`, message: 'Delete this schedule?' })}><Trash2 className="h-4 w-4" /></button>}
               </div>) },
@@ -98,7 +99,7 @@ export default function Irrigation() {
           { name: 'status', label: 'Status', type: 'select', options: enumOptions(SCHEDULE_STATUS) },
           { name: 'notes', label: 'Notes', type: 'textarea' },
         ]} />
-      <FormModal open={!!rCrud.form} title="Record irrigation" url="/irrigation/records" onClose={() => rCrud.setForm(null)} onSaved={reloadAll}
+      <FormModal open={!!rCrud.form} title={t('Record irrigation')} url="/irrigation/records" onClose={() => rCrud.setForm(null)} onSaved={reloadAll}
         transform={(v) => ({ ...v, scheduleId: rCrud.form?.row?.id ?? null })}
         initial={rCrud.form?.row ? { fieldId: rCrud.form.row.field.id, irrigatedAt: nowLocal(), durationMinutes: rCrud.form.row.durationMinutes, waterUsedLiters: rCrud.form.row.plannedWaterLiters ?? '' } : { irrigatedAt: nowLocal() }}
         fields={[

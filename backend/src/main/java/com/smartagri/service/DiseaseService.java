@@ -116,10 +116,10 @@ public class DiseaseService {
         r.setReviewedBy(access.currentUser());
         r.setReviewedAt(LocalDateTime.now());
         notifications.notify(r.getReportedBy(), NotificationType.DISEASE, "Guidance received: " + r.getTitle(),
-                "An agricultural officer reviewed your report and provided guidance.", "/diseases");
+                "The advisory team reviewed your report and provided guidance.", "/diseases");
         if (!Objects.equals(r.getReportedBy().getId(), r.getField().getFarm().getOwner().getId())) {
             notifications.notify(r.getField().getFarm().getOwner(), NotificationType.DISEASE, "Guidance received: " + r.getTitle(),
-                    "An agricultural officer reviewed a report on your farm.", "/diseases");
+                    "The advisory team reviewed a report on your farm.", "/diseases");
         }
         audit.log("DISEASE_REVIEWED", "DiseaseReport", id, req.status().name());
         return r;

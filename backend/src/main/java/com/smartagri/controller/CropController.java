@@ -14,8 +14,22 @@ import java.util.List;
 @RequestMapping("/api")
 public class CropController {
     private final CropService service;
+    private final com.smartagri.service.CropFinanceService cropFinance;
 
-    public CropController(CropService service) { this.service = service; }
+    public CropController(CropService service, com.smartagri.service.CropFinanceService cropFinance) {
+        this.service = service;
+        this.cropFinance = cropFinance;
+    }
+
+    /** Profit or loss of one crop planting: all costs from planting to harvest, and its sales. */
+    @GetMapping("/plantings/{id}/finance")
+    @PreAuthorize("hasAnyRole('ADMIN','FARMER')")
+    public java.util.Map<String, Object> plantingFinance(@PathVariable("id") Long id) { return cropFinance.statement(id); }
+
+    /** Profit or loss of every crop planting. */
+    @GetMapping("/finance/crops")
+    @PreAuthorize("hasAnyRole('ADMIN','FARMER')")
+    public java.util.List<java.util.Map<String, Object>> cropsFinance() { return cropFinance.allCrops(); }
 
     @GetMapping("/crops")
     public List<Crop> crops() { return service.crops(); }

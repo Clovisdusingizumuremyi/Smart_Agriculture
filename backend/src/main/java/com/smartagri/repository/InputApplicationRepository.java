@@ -11,4 +11,5 @@ import java.util.*;
 public interface InputApplicationRepository extends JpaRepository<InputApplication, Long> {
     List<InputApplication> findByFieldFarmIdInOrderByApplicationDateDesc(Collection<Long> farmIds);
     List<InputApplication> findAllByOrderByApplicationDateDesc();
+    List<InputApplication> findByPlantingIdOrderByApplicationDateAsc(Long plantingId);
 }

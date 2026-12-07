@@ -6,19 +6,21 @@ import DataTable from '../components/DataTable';
 import FormModal from '../components/FormModal';
 import { Badge, ConfirmDialog, ErrorAlert, Loading, PageHeader, StatCard } from '../components/ui';
 import { date, money, num, today } from '../utils/format';
+import { t } from '../i18n';
 
 export default function Sales() {
   const { hasRole } = useAuth();
   const sales = useApi('/sales', { initial: [] });
   const products = useApi('/products', { initial: [] });
+  const plantings = useApi('/plantings', { initial: [] });
   const crud = useCrud(sales.reload);
   const total = sales.data.reduce((s, x) => s + Number(x.totalAmount), 0);
   const thisMonth = sales.data.filter((s) => s.saleDate.slice(0, 7) === today().slice(0, 7)).reduce((s, x) => s + Number(x.totalAmount), 0);
 
   return (
     <div>
-      <PageHeader icon={Receipt} title="Sales" subtitle="All sales transactions, from the marketplace and direct sales"
-        actions={hasRole('FARMER') && <button className="btn-primary" onClick={() => crud.setForm({ mode: 'create' })}><Plus className="h-4 w-4" />Record sale</button>} />
+      <PageHeader icon={Receipt} title={t('Sales')} subtitle="All sales transactions, from the marketplace and direct sales"
+        actions={hasRole('FARMER') && <button className="btn-primary" onClick={() => crud.setForm({ mode: 'create' })}><Plus className="h-4 w-4" />{t('Record sale')}</button>} />
       <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
         <StatCard label="Total revenue" value={money(total)} icon={TrendingUp} />
         <StatCard label="This month" value={money(thisMonth)} icon={TrendingUp} tone="blue" />
@@ -38,12 +40,14 @@ export default function Sales() {
             { key: 'a', header: '', render: (s) => !s.orderId && <button className="btn-ghost text-red-600" onClick={() => crud.setConfirm({ url: `/sales/${s.id}`, message: 'Delete this sale? Linked product stock will be restored.' })}><Trash2 className="h-4 w-4" /></button> },
           ]} />
       )}
-      <FormModal open={!!crud.form} title="Record direct sale" url="/sales" onClose={() => crud.setForm(null)} onSaved={() => { sales.reload(); products.reload(); }}
+      <FormModal open={!!crud.form} title={t('Record direct sale')} url="/sales" onClose={() => crud.setForm(null)} onSaved={() => { sales.reload(); products.reload(); }}
         initial={{ saleDate: today() }}
         fields={[
           { name: 'productId', label: 'Product (from your listings)', type: 'select', placeholder: 'Other / not listed', full: true,
-            options: products.data.map((p) => ({ value: p.id, label: `${p.name} (${num(p.quantityAvailable)} ${p.unit} left)` })),
+            options: products.data.map((p) => ({ value: p.id, label: `${p.name} (${num(p.quantityAvailable)} ${t(p.unit)} left)` })),
             onChange: (v, set) => { const p = products.data.find((x) => String(x.id) === v); if (p) set('unitPrice', p.pricePerUnit); } },
+          { name: 'plantingId', label: 'Crop (planting) this sale comes from', type: 'select', placeholder: 'Not for a specific crop', full: true,
+            options: plantings.data.map((p) => ({ value: p.id, label: `${t(p.crop.name)} · ${p.field.farm.name} / ${p.field.name}${p.season ? ` · ${p.season}` : ''}` })) },
           { name: 'productName', label: 'Product name', show: (v) => !v.productId, help: 'Required when no listed product is selected' },
           { name: 'buyerName', label: 'Buyer', required: true },
           { name: 'quantity', label: 'Quantity', type: 'number', required: true, min: 0.01 },

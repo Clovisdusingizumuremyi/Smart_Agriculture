@@ -89,3 +89,19 @@ Run: `cd backend && ./mvnw test`.
 | A8 | Farmer flow | List product, accept order, mark delivered, see sale and commission in Finance |
 | A9 | Admin | Users (suspend/reinstate), Products (hide), Revenue, Settings, Advisory, Security & Activity |
 | A10 | Mobile | Phone width: landing menu, sidebar drawer, buyer menu |
+
+## 7. Farmer–buyer direct contact (v3)
+Automated: `backend … ProductContactTest` (7 tests) and `frontend npm test` (3 tests for the WhatsApp/e-mail link builders).
+
+| ID | Scenario | Expected | Status |
+|---|---|---|---|
+| TC-P1 | Farmer creates product, uploads photo, publishes (publishing without photo refused) | 201 draft → 400 "at least one photo" → 200 `active=true` | Pass |
+| TC-P2 | Published product appears in the marketplace | present in `/products/market` | Pass |
+| TC-P3 | Buyer opens product details | name, description, price, unit, photos, farmer; `viewCount` +1; photo served publicly | Pass |
+| TC-P4 | WhatsApp opens the correct farmer | `contact.whatsapp = 250788123456` for farmer 1, `250722654321` for farmer 2; UI link `https://wa.me/250788123456?text=…` (verified in Edge) | Pass |
+| TC-P5 | WhatsApp message contains the product name | "Hello, I found your Irish Potatoes (Kinigi) on Smart Agriculture…" | Pass |
+| TC-P6 | E-mail opens the correct farmer | `mailto:greenvalley.farm@example.com?subject=Inquiry About …` with the required body | Pass |
+| TC-P7 | Farmer updates availability | SOLD_OUT hides the product; LIMITED + quantity shows again | Pass |
+| TC-P8 | Farmer cannot modify another farmer's product | PUT/DELETE/publish/availability/photo → 403; buyer cannot create products | Pass |
+| TC-P9 | Unpublished products hidden | not in marketplace; buyer GET → 404; owner sees it without contact block | Pass |
+| TC-P10 | Privacy settings respected | farmer 2 e-mail hidden; hiding WhatsApp removes it immediately; invalid number/e-mail → 400 | Pass |

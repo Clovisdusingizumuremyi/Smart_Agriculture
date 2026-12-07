@@ -72,6 +72,15 @@ public class AdvisoryService {
         a.setSummary(req.summary().trim());
         a.setContent(req.content());
         a.setPublished(req.published() == null || req.published());
+        a.setTitleRw(blank(req.titleRw()));
+        a.setSummaryRw(blank(req.summaryRw()));
+        a.setContentRw(blank(req.contentRw()));
+        a.setTitleFr(blank(req.titleFr()));
+        a.setSummaryFr(blank(req.summaryFr()));
+        a.setContentFr(blank(req.contentFr()));
+    }
+
+    private static String blank(String s) { return s == null || s.isBlank() ? null : s.trim();
     }
 
     private void announce(AdvisoryArticle a) {

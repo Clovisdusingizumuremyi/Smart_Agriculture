@@ -9,6 +9,7 @@ import DataTable from '../components/DataTable';
 import FormModal from '../components/FormModal';
 import { Badge, ConfirmDialog, ErrorAlert, InfoAlert, Loading, PageHeader, StatCard } from '../components/ui';
 import { ROLES, dateTime, enumOptions, label } from '../utils/format';
+import { t } from '../i18n';
 
 const status = (u) => (u.suspended ? ['Suspended', 'red'] : u.active ? ['Active', 'green'] : ['Deactivated', 'slate']);
 
@@ -32,8 +33,8 @@ export default function Users() {
   const legacy = d.filter((u) => u.legacyRole);
   return (
     <div>
-      <PageHeader icon={UsersIcon} title="User Management" subtitle="Farmers, buyers and administrators: create accounts, activate, deactivate or suspend"
-        actions={<button className="btn-primary" onClick={() => crud.setForm({ mode: 'create' })}><Plus className="h-4 w-4" />New user</button>} />
+      <PageHeader icon={UsersIcon} title={t('User Management')} subtitle="Farmers, buyers and administrators: create accounts, activate, deactivate or suspend"
+        actions={<button className="btn-primary" onClick={() => crud.setForm({ mode: 'create' })}><Plus className="h-4 w-4" />{t('New user')}</button>} />
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Farmers" value={d.filter((u) => u.role === 'FARMER').length} />
         <StatCard label="Buyers" value={d.filter((u) => u.role === 'BUYER').length} tone="blue" />
@@ -46,19 +47,19 @@ export default function Users() {
         <DataTable rows={d} filter={{ label: 'roles', options: enumOptions(ROLES), get: (u) => u.role }}
           columns={[
             { key: 'fullName', header: 'Name', render: (u) => <div><p className="font-medium">{u.fullName}</p><p className="text-xs text-slate-500">{u.email}</p></div>, search: (u) => `${u.fullName} ${u.email} ${u.phone}` },
-            { key: 'role', header: 'Role', render: (u) => <div><Badge tone="violet">{label(u.role)}</Badge>{u.legacyRole && <p className="mt-0.5 text-[11px] text-amber-700">was {label(u.legacyRole)}</p>}</div> },
+            { key: 'role', header: 'Role', render: (u) => <div><Badge tone="violet">{label(u.role)}</Badge>{u.legacyRole && <p className="mt-0.5 text-[11px] text-amber-700">{t('was')}{' '}{label(u.legacyRole)}</p>}</div> },
             { key: 'phone', header: 'Phone' },
             { key: 'location', header: 'Location' },
             { key: 'lastLoginAt', header: 'Last login', render: (u) => dateTime(u.lastLoginAt) },
-            { key: 'active', header: 'Status', render: (u) => { const [t, tone] = status(u); return <div><Badge tone={tone}>{t}</Badge>{u.suspended && u.suspensionReason && <p className="mt-0.5 max-w-[180px] truncate text-[11px] text-slate-500" title={u.suspensionReason}>{u.suspensionReason}</p>}</div>; } },
+            { key: 'active', header: 'Status', render: (u) => { const [st, tone] = status(u); return <div><Badge tone={tone}>{st}</Badge>{u.suspended && u.suspensionReason && <p className="mt-0.5 max-w-[180px] truncate text-[11px] text-slate-500" title={u.suspensionReason}>{u.suspensionReason}</p>}</div>; } },
             { key: 'a', header: '', render: (u) => u.id !== me.id && (
               <div className="flex justify-end gap-1">
                 <button className={`btn-ghost ${u.active ? 'text-amber-600' : 'text-brand-600'}`} title={u.active ? 'Deactivate' : 'Activate'} onClick={() => setToggle(u)}><Power className="h-4 w-4" /></button>
                 {u.role !== 'ADMIN' && (u.suspended
-                  ? <button className="btn-ghost text-brand-600" title="Reinstate" onClick={() => run(() => api.patch(`/users/${u.id}/reinstate`), 'Account reinstated')}><RotateCcw className="h-4 w-4" /></button>
-                  : <button className="btn-ghost text-red-600" title="Suspend" onClick={() => setSuspend(u)}><Ban className="h-4 w-4" /></button>)}
-                <button className="btn-ghost" title="Edit" onClick={() => crud.setForm({ mode: 'edit', row: u })}><Pencil className="h-4 w-4" /></button>
-                <button className="btn-ghost text-red-600" title="Delete" onClick={() => crud.setConfirm({ url: `/users/${u.id}`, message: `Delete ${u.fullName}? Users with records cannot be deleted - deactivate them instead.` })}><Trash2 className="h-4 w-4" /></button>
+                  ? <button className="btn-ghost text-brand-600" title={t('Reinstate')} onClick={() => run(() => api.patch(`/users/${u.id}/reinstate`), 'Account reinstated')}><RotateCcw className="h-4 w-4" /></button>
+                  : <button className="btn-ghost text-red-600" title={t('Suspend')} onClick={() => setSuspend(u)}><Ban className="h-4 w-4" /></button>)}
+                <button className="btn-ghost" title={t('Edit')} onClick={() => crud.setForm({ mode: 'edit', row: u })}><Pencil className="h-4 w-4" /></button>
+                <button className="btn-ghost text-red-600" title={t('Delete')} onClick={() => crud.setConfirm({ url: `/users/${u.id}`, message: `Delete ${u.fullName}? Users with records cannot be deleted - deactivate them instead.` })}><Trash2 className="h-4 w-4" /></button>
               </div>) },
           ]} />
       )}
@@ -76,7 +77,7 @@ export default function Users() {
       <FormModal open={!!suspend} title={`Suspend ${suspend?.fullName || ''}`} url={`/users/${suspend?.id}/suspend`} method="patch" submitText="Suspend account"
         onClose={() => setSuspend(null)} onSaved={users.reload}
         fields={[{ name: 'reason', label: 'Reason (shown to administrators, recorded in the audit log)', type: 'textarea', required: true }]}>
-        <p className="mb-3 text-sm text-slate-600">A suspended user cannot sign in and is logged out immediately. Their data is kept. You can reinstate the account at any time.</p>
+        <p className="mb-3 text-sm text-slate-600">{t('A suspended user cannot sign in and is logged out immediately. Their data is kept. You can reinstate the account at any time.')}</p>
       </FormModal>
       <ConfirmDialog open={!!toggle} title={toggle?.active ? 'Deactivate account?' : 'Activate account?'} confirmText={toggle?.active ? 'Deactivate' : 'Activate'} busy={busy}
         message={toggle?.active ? `${toggle?.fullName} will no longer be able to sign in.` : `${toggle?.fullName} will be able to sign in again.`}

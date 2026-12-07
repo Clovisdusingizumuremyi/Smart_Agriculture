@@ -25,6 +25,7 @@ public final class Enums {
     public enum PaymentMethod { MOBILE_MONEY, CARD, CASH_ON_DELIVERY }
     public enum PaymentStatus { PENDING, SUCCESSFUL, FAILED }
     public enum OrderPaymentStatus { UNPAID, PAID, REFUNDED }
+    public enum Availability { AVAILABLE, LIMITED, SOLD_OUT }
     public enum AdvisoryCategory { CROP_MANAGEMENT, FERTILIZER, PEST_DISEASE, IRRIGATION, SEASONAL_TIPS, MARKET, GENERAL }
     public enum NotificationType { IRRIGATION, WEATHER, STOCK, DISEASE, HARVEST, TASK, ORDER, SENSOR, SYSTEM }
 }

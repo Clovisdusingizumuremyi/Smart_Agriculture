@@ -18,13 +18,16 @@
 | Fertilizers & pesticides | Fertilizers & Pesticides | Stock, purchases, applications, low-stock alerts |
 | Pests & diseases | Pests & Diseases; AI Disease Detection | Report with photos; the advisory team (admin) replies with guidance. AI results are assistance only |
 | Advisory | Advisory | Read crop guides, fertilizer guidance, pest/disease information and seasonal tips |
-| Sell | My Products → *List product*; Orders → Accept / Reject / *Mark delivered* | Buyers pay online (test mode) or cash on delivery; delivered orders create sales automatically |
+| Sell | **My Products** → *Add product* (saved as draft) → add up to 5 photos → **Publish**. Use *Availability* to mark Limited / Sold out, *Preview* to see the buyer view; card shows views | Buyers contact you on WhatsApp or e-mail, or order through the platform (Orders → Accept / Reject / Mark delivered) |
+| Contact settings | Profile → **Marketplace contact settings** | WhatsApp number, contact e-mail, and whether each is shown to buyers. Shown only on published products |
 | Money | Finance, Sales, Reports | Expenses, revenue, marketplace fees and profit |
 | Subscription | Subscription | Free plan limits, usage, upgrade to Premium (test payment) |
 
 ## Buyer
 Top menu: **Home · Marketplace · My Orders · Cart · Notifications · Profile · Logout**.
-1. **Marketplace**: search, filter by category and location, sort by price; click a product to see details and the farmer.
+1. **Marketplace**: search by name, filter by category and location, sort by price; open a product for photos, details and the farmer.
+   - **Contact via WhatsApp** opens WhatsApp with a ready message (product name + the quantity you typed).
+   - **Contact via Email** opens your e-mail app with the subject "Inquiry About [product]". Agree price, quantity and delivery directly with the farmer.
 2. **Add to cart**, then **Cart → Place order** (choose delivery address and payment method). Products from several farmers become separate orders.
 3. **My Orders**: when the farmer accepts, click **Pay** (test mode – no real money) or pay cash on delivery. Follow the status until *Completed*. Your purchase history stays here.
 

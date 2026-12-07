@@ -9,6 +9,7 @@ import { useToast } from '../components/Toast';
 import FormModal from '../components/FormModal';
 import { Badge, ConfirmDialog, EmptyState, ErrorAlert, InfoAlert, Loading, Modal, PageHeader, ProgressBar } from '../components/ui';
 import { dateTime, num } from '../utils/format';
+import { t } from '../i18n';
 
 export default function Soil() {
   const { hasRole } = useAuth();
@@ -48,12 +49,12 @@ export default function Soil() {
 
   return (
     <div>
-      <PageHeader icon={Gauge} title="Soil Monitoring" subtitle="IoT soil-moisture sensors (ESP32) with threshold-based irrigation alerts"
-        actions={canManage && <button className="btn-primary" onClick={() => crud.setForm({ mode: 'create' })}><Plus className="h-4 w-4" />Register sensor</button>} />
-      <div className="mb-6"><InfoAlert>Readings come from real ESP32 devices posting to <code className="rounded bg-white px-1">/api/iot/readings</code>, or from <b>simulated mode</b> (marked “Simulated”) for demonstrations without hardware.</InfoAlert></div>
+      <PageHeader icon={Gauge} title={t('Soil Monitoring')} subtitle="IoT soil-moisture sensors (ESP32) with threshold-based irrigation alerts"
+        actions={canManage && <button className="btn-primary" onClick={() => crud.setForm({ mode: 'create' })}><Plus className="h-4 w-4" />{t('Register sensor')}</button>} />
+      <div className="mb-6"><InfoAlert>{t('Readings come from real ESP32 devices posting to')}{' '}<code className="rounded bg-white px-1">{t('/api/iot/readings')}</code>, {t('or from')} <b>{t('simulated mode')}</b> {t('(marked “Simulated”) for demonstrations without hardware.')}</InfoAlert></div>
       <ErrorAlert message={sensors.error} onRetry={sensors.reload} />
       {sensors.loading ? <Loading /> : sensors.data.length === 0 ? (
-        <div className="card"><EmptyState title="No sensors registered" text="Register a sensor for a field, then connect an ESP32 or use simulated readings." /></div>
+        <div className="card"><EmptyState title={t('No sensors registered')} text="Register a sensor for a field, then connect an ESP32 or use simulated readings." /></div>
       ) : (
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
           <div className="space-y-3">
@@ -63,12 +64,12 @@ export default function Soil() {
                 <button key={s.id} onClick={() => setSelected(s)} className={`card w-full p-4 text-left transition hover:border-brand-400 ${selected?.id === s.id ? 'ring-2 ring-brand-500' : ''}`}>
                   <div className="flex items-center justify-between">
                     <p className="flex items-center gap-2 font-medium text-slate-800"><Cpu className="h-4 w-4 text-slate-400" />{s.name}</p>
-                    {s.active ? <Badge tone={low ? 'red' : 'green'}>{low ? 'Low moisture' : 'OK'}</Badge> : <Badge tone="slate">Inactive</Badge>}
+                    {s.active ? <Badge tone={low ? 'red' : 'green'}>{t(low ? 'Low moisture' : 'OK')}</Badge> : <Badge tone="slate">{t('Inactive')}</Badge>}
                   </div>
                   <p className="mt-1 text-xs text-slate-500">{s.field.farm.name} / {s.field.name} · {s.deviceId}</p>
-                  <div className="mt-3 flex items-end justify-between"><span className={`text-2xl font-semibold ${low ? 'text-red-600' : 'text-slate-900'}`}>{s.lastMoisture != null ? `${num(s.lastMoisture)}%` : '—'}</span><span className="text-xs text-slate-400">threshold {s.field.moistureThreshold}%</span></div>
+                  <div className="mt-3 flex items-end justify-between"><span className={`text-2xl font-semibold ${low ? 'text-red-600' : 'text-slate-900'}`}>{s.lastMoisture != null ? `${num(s.lastMoisture)}%` : '—'}</span><span className="text-xs text-slate-400">{t('threshold')}{' '}{s.field.moistureThreshold}%</span></div>
                   <div className="mt-2"><ProgressBar value={s.lastMoisture ?? 0} /></div>
-                  <p className="mt-2 text-xs text-slate-400">Last reading: {dateTime(s.lastReadingAt)}</p>
+                  <p className="mt-2 text-xs text-slate-400">{t('Last reading:')}{' '}{dateTime(s.lastReadingAt)}</p>
                 </button>
               );
             })}
@@ -77,19 +78,19 @@ export default function Soil() {
             {current && (
               <>
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                  <div><h3 className="font-semibold">{current.name}</h3><p className="text-xs text-slate-500">Last {readings.length} readings</p></div>
+                  <div><h3 className="font-semibold">{current.name}</h3><p className="text-xs text-slate-500">{t('Last')}{' '}{readings.length} readings</p></div>
                   <div className="flex flex-wrap gap-2">
-                    <button className="btn-ghost" onClick={() => loadReadings(current)} title="Refresh"><RefreshCw className="h-4 w-4" /></button>
+                    <button className="btn-ghost" onClick={() => loadReadings(current)} title={t('Refresh')}><RefreshCw className="h-4 w-4" /></button>
                     {canManage && <>
-                      <button className="btn-secondary btn-sm" disabled={busy} onClick={() => simulate(1)}><Zap className="h-4 w-4" />Simulate reading</button>
-                      <button className="btn-secondary btn-sm" disabled={busy} onClick={() => simulate(12)}>Simulate 12</button>
-                      <button className="btn-ghost" title="Device configuration" onClick={() => setKeyFor(current)}><KeyRound className="h-4 w-4" /></button>
-                      <button className="btn-ghost" title="Edit" onClick={() => crud.setForm({ mode: 'edit', row: current })}><Pencil className="h-4 w-4" /></button>
-                      <button className="btn-ghost text-red-600" title="Delete" onClick={() => crud.setConfirm({ url: `/sensors/${current.id}`, message: `Delete sensor "${current.name}" and all its readings?` })}><Trash2 className="h-4 w-4" /></button>
+                      <button className="btn-secondary btn-sm" disabled={busy} onClick={() => simulate(1)}><Zap className="h-4 w-4" />{t('Simulate reading')}</button>
+                      <button className="btn-secondary btn-sm" disabled={busy} onClick={() => simulate(12)}>{t('Simulate 12')}</button>
+                      <button className="btn-ghost" title={t('Device configuration')} onClick={() => setKeyFor(current)}><KeyRound className="h-4 w-4" /></button>
+                      <button className="btn-ghost" title={t('Edit')} onClick={() => crud.setForm({ mode: 'edit', row: current })}><Pencil className="h-4 w-4" /></button>
+                      <button className="btn-ghost text-red-600" title={t('Delete')} onClick={() => crud.setConfirm({ url: `/sensors/${current.id}`, message: `Delete sensor "${current.name}" and all its readings?` })}><Trash2 className="h-4 w-4" /></button>
                     </>}
                   </div>
                 </div>
-                {loadingR ? <Loading /> : chartData.length === 0 ? <EmptyState title="No readings yet" /> : (
+                {loadingR ? <Loading /> : chartData.length === 0 ? <EmptyState title={t('No readings yet')} /> : (
                   <ResponsiveContainer width="100%" height={340}>
                     <LineChart data={chartData}>
                       <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
@@ -98,12 +99,12 @@ export default function Soil() {
                       <YAxis yAxisId="t" orientation="right" tick={{ fontSize: 12 }} unit="°C" />
                       <Tooltip /><Legend />
                       <ReferenceLine yAxisId="m" y={threshold} stroke="#ef4444" strokeDasharray="5 5" label={{ value: `Threshold ${threshold}%`, fill: '#ef4444', fontSize: 11, position: 'insideTopRight' }} />
-                      <Line yAxisId="m" type="monotone" dataKey="moisture" name="Soil moisture (%)" stroke="#16a34a" strokeWidth={2} dot={false} />
-                      <Line yAxisId="t" type="monotone" dataKey="temperature" name="Temperature (°C)" stroke="#f59e0b" strokeWidth={1.5} dot={false} />
+                      <Line yAxisId="m" type="monotone" dataKey="moisture" name={t('Soil moisture (%)')} stroke="#16a34a" strokeWidth={2} dot={false} />
+                      <Line yAxisId="t" type="monotone" dataKey="temperature" name={t('Temperature (°C)')} stroke="#f59e0b" strokeWidth={1.5} dot={false} />
                     </LineChart>
                   </ResponsiveContainer>
                 )}
-                {readings.some((r) => r.simulated) && <p className="mt-2 text-xs text-amber-600">Includes simulated readings (no physical device).</p>}
+                {readings.some((r) => r.simulated) && <p className="mt-2 text-xs text-amber-600">{t('Includes simulated readings (no physical device).')}</p>}
               </>
             )}
           </div>
@@ -134,14 +135,14 @@ function DeviceConfig({ sensor, onClose, onRegenerated }) {
   };
   const host = window.location.hostname;
   return (
-    <Modal open title="Device configuration" onClose={onClose}>
-      <p className="mb-3 text-sm text-slate-600">Copy these values into <code>iot/esp32_soil_sensor/esp32_soil_sensor.ino</code>. Keep the API key secret.</p>
+    <Modal open title={t('Device configuration')} onClose={onClose}>
+      <p className="mb-3 text-sm text-slate-600">{t('Copy these values into')}{' '}<code>{t('iot/esp32_soil_sensor/esp32_soil_sensor.ino')}</code>. Keep the API key secret.</p>
       <pre className="overflow-x-auto rounded-lg bg-slate-900 p-4 text-xs text-brand-100">{`const char* SERVER_URL = "http://${host}:8080/api/iot/readings";
 const char* DEVICE_ID  = "${s.deviceId}";
 const char* API_KEY    = "${s.apiKey}";`}</pre>
       <div className="mt-4 flex justify-between">
-        <button className="btn-secondary" onClick={regenerate}><KeyRound className="h-4 w-4" />Regenerate key</button>
-        <button className="btn-primary" onClick={onClose}>Done</button>
+        <button className="btn-secondary" onClick={regenerate}><KeyRound className="h-4 w-4" />{t('Regenerate key')}</button>
+        <button className="btn-primary" onClick={onClose}>{t('Done')}</button>
       </div>
     </Modal>
   );

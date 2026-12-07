@@ -46,6 +46,26 @@ public class User extends BaseEntity {
     @Column(name = "legacy_role", length = 20)
     private String legacyRole;
 
+    /** Public contact channel for marketplace buyers (defaults to the account phone when empty). */
+    @Column(name = "whatsapp_number", length = 30)
+    private String whatsappNumber;
+
+    /** Public contact e-mail for buyers (defaults to the login e-mail when empty). */
+    @Column(name = "contact_email", length = 150)
+    private String contactEmail;
+
+    /** Privacy: show the WhatsApp number on published products. */
+    @Column(name = "show_whatsapp", nullable = false)
+    private boolean showWhatsapp = true;
+
+    /** Privacy: show the contact e-mail on published products. */
+    @Column(name = "show_email", nullable = false)
+    private boolean showEmail = true;
+
+    /** Preferred interface language: en (default), rw (Kinyarwanda) or fr (French). */
+    @Column(nullable = false, length = 5)
+    private String language = "en";
+
     @Column(name = "last_login_at")
     private LocalDateTime lastLoginAt;
 }

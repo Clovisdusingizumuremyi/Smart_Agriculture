@@ -8,6 +8,7 @@ import DataTable from '../components/DataTable';
 import FormModal from '../components/FormModal';
 import { Badge, ErrorAlert, InfoAlert, Loading, Modal, PageHeader, Spinner, StatCard } from '../components/ui';
 import { ORDER_STATUS, dateTime, enumOptions, label, money, num } from '../utils/format';
+import { t } from '../i18n';
 
 const PAY_TONE = { PAID: 'green', UNPAID: 'amber', REFUNDED: 'slate' };
 
@@ -26,18 +27,18 @@ export default function Orders() {
   const buttons = (o) => {
     const b = [];
     if (isFarmer && o.status === 'PENDING') {
-      b.push(<button key="a" className="btn-primary btn-sm" onClick={() => setAction({ order: o, status: 'ACCEPTED' })}>Accept</button>);
-      b.push(<button key="r" className="btn-secondary btn-sm" onClick={() => setAction({ order: o, status: 'REJECTED' })}>Reject</button>);
+      b.push(<button key="a" className="btn-primary btn-sm" onClick={() => setAction({ order: o, status: 'ACCEPTED' })}>{t('Accept')}</button>);
+      b.push(<button key="r" className="btn-secondary btn-sm" onClick={() => setAction({ order: o, status: 'REJECTED' })}>{t('Reject')}</button>);
     }
     if (isFarmer && o.status === 'ACCEPTED') {
       const canDeliver = o.paymentStatus === 'PAID' || o.paymentMethod === 'CASH_ON_DELIVERY';
-      b.push(<button key="c" className="btn-primary btn-sm" disabled={!canDeliver} title={canDeliver ? '' : 'Waiting for the buyer to pay'} onClick={() => setAction({ order: o, status: 'COMPLETED' })}>Mark delivered</button>);
+      b.push(<button key="c" className="btn-primary btn-sm" disabled={!canDeliver} title={canDeliver ? '' : 'Waiting for the buyer to pay'} onClick={() => setAction({ order: o, status: 'COMPLETED' })}>{t('Mark delivered')}</button>);
     }
     if (isBuyer && o.status === 'ACCEPTED' && o.paymentStatus === 'UNPAID' && o.paymentMethod !== 'CASH_ON_DELIVERY') {
-      b.push(<button key="p" className="btn-primary btn-sm" onClick={() => setPay(o)}><CreditCard className="h-4 w-4" />Pay</button>);
+      b.push(<button key="p" className="btn-primary btn-sm" onClick={() => setPay(o)}><CreditCard className="h-4 w-4" />{t('Pay')}</button>);
     }
-    if (isBuyer && ['PENDING', 'ACCEPTED'].includes(o.status)) b.push(<button key="x" className="btn-secondary btn-sm" onClick={() => setAction({ order: o, status: 'CANCELLED' })}>Cancel</button>);
-    b.push(<button key="v" className="btn-ghost btn-sm" onClick={() => setView(o)}>Details</button>);
+    if (isBuyer && ['PENDING', 'ACCEPTED'].includes(o.status)) b.push(<button key="x" className="btn-secondary btn-sm" onClick={() => setAction({ order: o, status: 'CANCELLED' })}>{t('Cancel')}</button>);
+    b.push(<button key="v" className="btn-ghost btn-sm" onClick={() => setView(o)}>{t('Details')}</button>);
     return <div className="flex justify-end gap-1" onClick={(e) => e.stopPropagation()}>{b}</div>;
   };
 
@@ -54,7 +55,7 @@ export default function Orders() {
           value={money(d.filter((o) => o.status === 'COMPLETED').reduce((s, o) => s + Number(isAdmin ? o.commissionAmount : o.totalAmount), 0))} tone="violet" />
       </div>
       {isBuyer && d.some((o) => o.status === 'ACCEPTED' && o.paymentStatus === 'UNPAID' && o.paymentMethod !== 'CASH_ON_DELIVERY') && (
-        <div className="mb-4"><InfoAlert tone="amber">Some accepted orders are waiting for payment. Click <b>Pay</b> to complete them.</InfoAlert></div>
+        <div className="mb-4"><InfoAlert tone="amber">{t('Some accepted orders are waiting for payment. Click')}{' '}<b>{t('Pay')}</b> to complete them.</InfoAlert></div>
       )}
       <ErrorAlert message={orders.error} onRetry={orders.reload} />
       {orders.loading ? <Loading /> : (
@@ -64,7 +65,7 @@ export default function Orders() {
             { key: 'party', header: isBuyer ? 'Farmer' : isFarmer ? 'Buyer' : 'Buyer → Farmer', search: (o) => `${o.buyer.fullName} ${o.farmer.fullName}`,
               render: (o) => isBuyer ? o.farmer.fullName : isFarmer ? o.buyer.fullName : `${o.buyer.fullName} → ${o.farmer.fullName}` },
             { key: 'items', header: 'Items', search: (o) => o.items.map((i) => i.productName).join(' '),
-              render: (o) => <div className="max-w-xs whitespace-normal text-xs">{o.items.map((i) => `${num(i.quantity)} ${i.unit} ${i.productName}`).join(', ')}</div> },
+              render: (o) => <div className="max-w-xs whitespace-normal text-xs">{o.items.map((i) => `${num(i.quantity)} ${t(i.unit)} ${i.productName}`).join(', ')}</div> },
             { key: 'totalAmount', header: 'Total', render: (o) => <span className="font-medium">{money(o.totalAmount)}</span> },
             { key: 'pay', header: 'Payment', render: (o) => <div><Badge tone={PAY_TONE[o.paymentStatus]}>{label(o.paymentStatus)}</Badge><p className="mt-0.5 text-[11px] text-slate-500">{label(o.paymentMethod)}</p></div> },
             { key: 'status', header: 'Status', render: (o) => <Badge value={o.status} /> },
@@ -112,29 +113,29 @@ function PayModal({ order, onClose, onPaid }) {
   return (
     <Modal open title={`Pay order #${order.id}`} onClose={onClose} size="sm">
       <div className="mb-4 flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
-        <AlertTriangle className="h-4 w-4 shrink-0" /><span><b>TEST MODE – simulated payment.</b> No payment gateway is connected yet, so no real money is charged. The transaction is recorded with provider “SIMULATED”.</span>
+        <AlertTriangle className="h-4 w-4 shrink-0" /><span><b>{t('TEST MODE – simulated payment.')}</b> No payment gateway is connected yet, so no real money is charged. The transaction is recorded with provider “SIMULATED”.</span>
       </div>
       {result ? (
         <div className="text-center">
           {result.status === 'SUCCESSFUL' ? <CheckCircle2 className="mx-auto h-10 w-10 text-brand-600" /> : <AlertTriangle className="mx-auto h-10 w-10 text-red-500" />}
-          <p className="mt-2 font-semibold">{result.status === 'SUCCESSFUL' ? 'Payment successful' : 'Payment failed'}</p>
+          <p className="mt-2 font-semibold">{t(result.status === 'SUCCESSFUL' ? 'Payment successful' : 'Payment failed')}</p>
           <p className="text-sm text-slate-500">{money(result.amount)} · {label(result.method)} · ref {result.transactionRef}</p>
-          <button className="btn-primary mt-5" onClick={onClose}>Close</button>
+          <button className="btn-primary mt-5" onClick={onClose}>{t('Close')}</button>
         </div>
       ) : (
         <>
           <ErrorAlert message={error} />
-          <p className="text-sm text-slate-600">Amount to pay</p>
+          <p className="text-sm text-slate-600">{t('Amount to pay')}</p>
           <p className="mb-4 text-2xl font-semibold">{money(order.totalAmount)}</p>
-          <label className="label" htmlFor="pm">Payment method</label>
+          <label className="label" htmlFor="pm">{t('Payment method')}</label>
           <select id="pm" className="input" value={method} onChange={(e) => setMethod(e.target.value)}>
-            <option value="MOBILE_MONEY">Mobile money</option><option value="CARD">Card</option>
+            <option value="MOBILE_MONEY">{t('Mobile money')}</option><option value="CARD">{t('Card')}</option>
           </select>
           <label className="mt-4 flex items-center gap-2 text-xs text-slate-500">
             <input type="checkbox" className="h-4 w-4 rounded border-slate-300" checked={fail} onChange={(e) => setFail(e.target.checked)} />Simulate a failed payment (for testing)
           </label>
           <div className="mt-6 flex justify-end gap-2">
-            <button className="btn-secondary" onClick={onClose} disabled={busy}>Cancel</button>
+            <button className="btn-secondary" onClick={onClose} disabled={busy}>{t('Cancel')}</button>
             <button className="btn-primary" onClick={submit} disabled={busy}>{busy && <Spinner className="h-4 w-4 text-white" />}Pay {money(order.totalAmount)}</button>
           </div>
         </>
@@ -149,29 +150,29 @@ function OrderDetails({ order: o, role, onClose }) {
     <Modal open title={`Order #${o.id}`} onClose={onClose}>
       <div className="mb-4 flex flex-wrap gap-2"><Badge value={o.status} /><Badge tone={PAY_TONE[o.paymentStatus]}>{label(o.paymentStatus)}</Badge><Badge tone="slate">{label(o.paymentMethod)}</Badge></div>
       <div className="grid gap-4 text-sm sm:grid-cols-2">
-        <div className="rounded-lg bg-slate-50 p-3"><p className="text-xs font-semibold uppercase text-slate-500">Buyer</p><p className="font-medium">{o.buyer.fullName}</p><p className="text-slate-600">{o.buyerPhone || o.buyer.phone}</p><p className="text-slate-600">{o.deliveryAddress}</p></div>
-        <div className="rounded-lg bg-slate-50 p-3"><p className="text-xs font-semibold uppercase text-slate-500">Farmer</p><p className="font-medium">{o.farmer.fullName}</p><p className="text-slate-600">{o.farmer.phone}</p><p className="text-slate-600">{o.farmer.location}</p></div>
+        <div className="rounded-lg bg-slate-50 p-3"><p className="text-xs font-semibold uppercase text-slate-500">{t('Buyer')}</p><p className="font-medium">{o.buyer.fullName}</p><p className="text-slate-600">{o.buyerPhone || o.buyer.phone}</p><p className="text-slate-600">{o.deliveryAddress}</p></div>
+        <div className="rounded-lg bg-slate-50 p-3"><p className="text-xs font-semibold uppercase text-slate-500">{t('Farmer')}</p><p className="font-medium">{o.farmer.fullName}</p><p className="text-slate-600">{o.farmer.phone}</p><p className="text-slate-600">{o.farmer.location}</p></div>
       </div>
       <table className="mt-4 min-w-full text-sm">
-        <thead><tr><th className="th">Product</th><th className="th">Qty</th><th className="th">Price</th><th className="th text-right">Subtotal</th></tr></thead>
+        <thead><tr><th className="th">{t('Product')}</th><th className="th">{t('Qty')}</th><th className="th">{t('Price')}</th><th className="th text-right">{t('Subtotal')}</th></tr></thead>
         <tbody className="divide-y divide-slate-100">{o.items.map((i) => (
-          <tr key={i.id}><td className="td">{i.productName}</td><td className="td">{num(i.quantity)} {i.unit}</td><td className="td">{money(i.unitPrice)}</td><td className="td text-right">{money(i.subtotal)}</td></tr>
+          <tr key={i.id}><td className="td">{i.productName}</td><td className="td">{num(i.quantity)} {t(i.unit)}</td><td className="td">{money(i.unitPrice)}</td><td className="td text-right">{money(i.subtotal)}</td></tr>
         ))}</tbody>
         <tfoot>
-          <tr><td className="td font-semibold" colSpan={3}>Total</td><td className="td text-right font-semibold">{money(o.totalAmount)}</td></tr>
+          <tr><td className="td font-semibold" colSpan={3}>{t('Total')}</td><td className="td text-right font-semibold">{money(o.totalAmount)}</td></tr>
           {role !== 'BUYER' && <>
-            <tr><td className="td text-slate-500" colSpan={3}>Platform commission ({num(o.commissionRate)}%)</td><td className="td text-right text-slate-500">− {money(o.commissionAmount)}</td></tr>
-            <tr><td className="td text-slate-500" colSpan={3}>Farmer payout</td><td className="td text-right text-slate-500">{money(o.farmerPayout)}</td></tr>
+            <tr><td className="td text-slate-500" colSpan={3}>{t('Platform commission (')}{num(o.commissionRate)}%)</td><td className="td text-right text-slate-500">− {money(o.commissionAmount)}</td></tr>
+            <tr><td className="td text-slate-500" colSpan={3}>{t('Farmer payout')}</td><td className="td text-right text-slate-500">{money(o.farmerPayout)}</td></tr>
           </>}
         </tfoot>
       </table>
       {(o.buyerMessage || o.farmerResponse) && (
-        <div className="mt-4 space-y-1 text-sm">{o.buyerMessage && <p><span className="text-slate-500">Buyer:</span> {o.buyerMessage}</p>}{o.farmerResponse && <p><span className="text-slate-500">Farmer:</span> {o.farmerResponse}</p>}</div>
+        <div className="mt-4 space-y-1 text-sm">{o.buyerMessage && <p><span className="text-slate-500">{t('Buyer:')}</span> {o.buyerMessage}</p>}{o.farmerResponse && <p><span className="text-slate-500">{t('Farmer:')}</span> {o.farmerResponse}</p>}</div>
       )}
       {payments.data.length > 0 && (
         <div className="mt-4">
-          <p className="mb-1 text-xs font-semibold uppercase text-slate-500">Payments</p>
-          {payments.data.map((p) => <p key={p.id} className="text-sm">{dateTime(p.createdAt)} · {money(p.amount)} · {label(p.method)} · <Badge tone={p.status === 'SUCCESSFUL' ? 'green' : 'red'}>{label(p.status)}</Badge> {p.simulated && <Badge tone="amber">Test payment</Badge>} <span className="text-xs text-slate-400">{p.transactionRef}</span></p>)}
+          <p className="mb-1 text-xs font-semibold uppercase text-slate-500">{t('Payments')}</p>
+          {payments.data.map((p) => <p key={p.id} className="text-sm">{dateTime(p.createdAt)} · {money(p.amount)} · {label(p.method)} · <Badge tone={p.status === 'SUCCESSFUL' ? 'green' : 'red'}>{label(p.status)}</Badge> {p.simulated && <Badge tone="amber">{t('Test payment')}</Badge>} <span className="text-xs text-slate-400">{p.transactionRef}</span></p>)}
         </div>
       )}
     </Modal>

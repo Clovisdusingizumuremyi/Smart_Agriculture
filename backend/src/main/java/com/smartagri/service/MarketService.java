@@ -33,10 +33,18 @@ public class MarketService {
     private final SettingsService settings;
     private final PaymentService payments;
     private final SubscriptionService plans;
+    private final FileStorageService files;
+    private final CartItemRepository cartItems;
+    private final PlantingRecordRepository plantings;
+    public static final int MAX_IMAGES = 5;
 
     public MarketService(ProductRepository products, MarketOrderRepository orders, SaleRepository sales,
                          HarvestRecordRepository harvests, AccessService access, NotificationService notifications,
-                         AuditService audit, SettingsService settings, PaymentService payments, SubscriptionService plans) {
+                         AuditService audit, SettingsService settings, PaymentService payments, SubscriptionService plans,
+                         FileStorageService files, CartItemRepository cartItems, PlantingRecordRepository plantings) {
+        this.plantings = plantings;
+        this.files = files;
+        this.cartItems = cartItems;
         this.products = products;
         this.orders = orders;
         this.sales = sales;
@@ -53,16 +61,88 @@ public class MarketService {
     /** Public marketplace listing (any logged-in user). */
     public List<Product> marketplace() {
         return products.findByActiveTrueAndQuantityAvailableGreaterThanOrderByCreatedAtDesc(BigDecimal.ZERO).stream()
+                .filter(Product::isListed)
                 .filter(p -> p.getFarmer().isActive() && !p.getFarmer().isSuspended()).toList();
     }
 
+    /** Product details. Unpublished products are visible only to their owner and admins. Buyer visits are counted. */
+    @Transactional
     public Product product(Long id) {
         Product p = products.findById(id).orElseThrow(() -> ApiException.notFound("Product"));
         User me = access.currentUser();
-        if (!p.isActive() && me.getRole() != Role.ADMIN && !Objects.equals(p.getFarmer().getId(), me.getId())) {
-            throw ApiException.notFound("Product");
+        boolean owner = Objects.equals(p.getFarmer().getId(), me.getId());
+        if (!p.isActive() && me.getRole() != Role.ADMIN && !owner) throw ApiException.notFound("Product");
+        if (me.getRole() == Role.BUYER && p.isActive()) {
+            products.incrementViews(id);
+            p.setViewCount(p.getViewCount() + 1);
         }
         return p;
+    }
+
+    /** Publish / unpublish. Publishing validates that buyers have everything they need. */
+    @Transactional
+    public Product publish(Long id, boolean publish) {
+        Product p = getOwnProduct(id);
+        if (publish && !p.isActive()) {
+            if (access.currentUser().getRole() == Role.FARMER) plans.checkListingLimit(p.getFarmer());
+            validateForPublishing(p);
+        }
+        p.setActive(publish);
+        audit.log(publish ? "PRODUCT_PUBLISHED" : "PRODUCT_UNPUBLISHED", "Product", id, p.getName());
+        return p;
+    }
+
+    @Transactional
+    public Product updateAvailability(Long id, AvailabilityRequest req) {
+        Product p = getOwnProduct(id);
+        if (req.quantityAvailable() != null) p.setQuantityAvailable(req.quantityAvailable());
+        p.setAvailability(req.availability());
+        if (p.getQuantityAvailable().signum() == 0) p.setAvailability(Availability.SOLD_OUT);
+        return p;
+    }
+
+    @Transactional
+    public Product addImage(Long id, org.springframework.web.multipart.MultipartFile file) {
+        Product p = getOwnProduct(id);
+        if (p.getImages().size() >= MAX_IMAGES) throw ApiException.badRequest("A product can have at most " + MAX_IMAGES + " photos");
+        p.getImages().add(files.storeImage(file));
+        return p;
+    }
+
+    @Transactional
+    public Product removeImage(Long id, String fileName) {
+        Product p = getOwnProduct(id);
+        if (!p.getImages().remove(fileName)) throw ApiException.notFound("Photo");
+        if (p.isActive() && p.getImages().isEmpty()) p.setActive(false); // a listing needs at least one photo
+        return p;
+    }
+
+    /** Public product photo (product photos are marketing content; only files attached to a product are served). */
+    public org.springframework.core.io.Resource image(String fileName) {
+        if (!products.existsByImage(fileName)) throw ApiException.notFound("Photo");
+        return files.load(fileName);
+    }
+
+    private void validateForPublishing(Product p) {
+        List<String> missing = new ArrayList<>();
+        if (p.getCategory() == null || p.getCategory().isBlank()) missing.add("category");
+        if (p.getDescription() == null || p.getDescription().isBlank()) missing.add("description");
+        if (p.getLocation() == null || p.getLocation().isBlank()) missing.add("location");
+        if (p.getQuantityAvailable() == null || p.getQuantityAvailable().signum() <= 0) missing.add("available quantity");
+        if (p.getImages().isEmpty()) missing.add("at least one photo");
+        if (!missing.isEmpty()) throw ApiException.badRequest("Complete the product before publishing: " + String.join(", ", missing));
+        Map<String, Object> contact = p.getFarmer().isShowWhatsapp() || p.getFarmer().isShowEmail() ? contactPreview(p) : Map.of();
+        if (!contact.containsKey("whatsapp") && !contact.containsKey("email")) {
+            throw ApiException.badRequest("Buyers cannot contact you: make your WhatsApp number or e-mail visible in Profile > Contact settings");
+        }
+    }
+
+    private Map<String, Object> contactPreview(Product p) {
+        boolean was = p.isActive();
+        p.setActive(true);
+        Map<String, Object> c = p.getContact();
+        p.setActive(was);
+        return c == null ? Map.of() : c;
     }
 
     public List<Product> myProducts() {
@@ -78,15 +158,23 @@ public class MarketService {
         Product p = new Product();
         p.setFarmer(me);
         apply(p, req);
-        return products.save(p);
+        // New products start as drafts: photos are added after saving, then the farmer publishes.
+        boolean publish = Boolean.TRUE.equals(req.active());
+        p.setActive(false);
+        products.save(p);
+        if (publish) publish(p.getId(), true);
+        return p;
     }
 
     @Transactional
     public Product updateProduct(Long id, ProductRequest req) {
         Product p = getOwnProduct(id);
-        boolean activating = !p.isActive() && (req.active() == null || req.active());
-        if (activating && access.currentUser().getRole() == Role.FARMER) plans.checkListingLimit(p.getFarmer());
+        boolean wasActive = p.isActive();
+        boolean wantActive = req.active() == null ? wasActive : req.active();
         apply(p, req);
+        p.setActive(wasActive);
+        if (wantActive != wasActive) publish(id, wantActive);
+        else if (wasActive) validateForPublishing(p); // keep published listings complete
         return p;
     }
 
@@ -105,6 +193,7 @@ public class MarketService {
     public void deleteProduct(Long id) {
         Product p = getOwnProduct(id);
         try {
+            cartItems.deleteByProductId(id); // a deleted product leaves every cart
             products.delete(p);
             products.flush();
         } catch (DataIntegrityViolationException e) {
@@ -134,7 +223,9 @@ public class MarketService {
         p.setPricePerUnit(req.pricePerUnit());
         p.setLocation(req.location());
         p.setDescription(req.description());
-        p.setActive(req.active() == null || req.active());
+        if (req.availability() != null) p.setAvailability(req.availability());
+        if (p.getQuantityAvailable().signum() == 0) p.setAvailability(Availability.SOLD_OUT);
+        else if (p.getAvailability() == Availability.SOLD_OUT && req.availability() == null) p.setAvailability(Availability.AVAILABLE);
     }
 
     // ---------- Orders ----------
@@ -167,7 +258,7 @@ public class MarketService {
         Map<Long, MarketOrder> byFarmer = new LinkedHashMap<>();
         for (var e : qtyByProduct.entrySet()) {
             Product p = products.findById(e.getKey()).orElseThrow(() -> ApiException.notFound("Product"));
-            if (!p.isActive()) throw ApiException.badRequest("\"" + p.getName() + "\" is no longer available");
+            if (!p.isListed()) throw ApiException.badRequest("\"" + p.getName() + "\" is no longer available");
             if (e.getValue().compareTo(p.getQuantityAvailable()) > 0) {
                 throw ApiException.badRequest("Only " + p.getQuantityAvailable().stripTrailingZeros().toPlainString() + " " + p.getUnit()
                         + " of \"" + p.getName() + "\" available");
@@ -202,6 +293,7 @@ public class MarketService {
             o.setFarmerPayout(total.subtract(commission));
             orders.save(o);
             created.add(o);
+            cartItems.deleteByBuyerIdAndProductIdIn(me.getId(), o.getItems().stream().map(OrderItem::getProductId).toList());
             notifications.notify(o.getFarmer(), NotificationType.ORDER, "New order #" + o.getId(),
                     me.getFullName() + " ordered " + o.getItems().size() + " item(s) worth RWF " + total.stripTrailingZeros().toPlainString() + ".", "/orders");
         }
@@ -321,6 +413,11 @@ public class MarketService {
         if (me.getRole() != Role.FARMER) throw ApiException.badRequest("Only farmers record sales");
         Sale s = new Sale();
         s.setFarmer(me);
+        if (req.plantingId() != null) {
+            PlantingRecord pl = plantings.findById(req.plantingId()).orElseThrow(() -> ApiException.notFound("Planting"));
+            if (!Objects.equals(pl.getField().getFarm().getOwner().getId(), me.getId())) throw ApiException.badRequest("This crop belongs to another farmer");
+            s.setPlanting(pl);
+        }
         if (req.productId() != null) {
             Product p = getOwnProduct(req.productId());
             if (req.quantity().compareTo(p.getQuantityAvailable()) > 0) throw ApiException.badRequest("Sale quantity exceeds product stock");

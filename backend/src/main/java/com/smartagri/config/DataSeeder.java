@@ -55,6 +55,7 @@ public class DataSeeder implements CommandLineRunner {
     private final ExpenseRepository expenses;
     private final TaskRepository tasks;
     private final NotificationRepository notifications;
+    private final com.smartagri.service.FileStorageService fileStorage;
 
     public DataSeeder(@Value("${app.seed-demo-data}") boolean enabled, PasswordEncoder encoder, UserRepository users,
                       FarmRepository farms, FieldRepository fields, FarmWorkerRepository farmWorkers, CropRepository crops,
@@ -64,7 +65,9 @@ public class DataSeeder implements CommandLineRunner {
                       InputApplicationRepository applications, DiseaseReportRepository diseases, HarvestRecordRepository harvests,
                       ProductRepository products, MarketOrderRepository orders, SubscriptionRepository subscriptions,
                       PaymentRepository payments, AdvisoryArticleRepository advisory, SaleRepository sales, ExpenseRepository expenses,
-                      TaskRepository tasks, NotificationRepository notifications) {
+                      TaskRepository tasks, NotificationRepository notifications,
+                      com.smartagri.service.FileStorageService fileStorage) {
+        this.fileStorage = fileStorage;
         this.enabled = enabled;
         this.encoder = encoder;
         this.users = users;
@@ -106,6 +109,11 @@ public class DataSeeder implements CommandLineRunner {
         User admin = user("System Administrator", "admin@smartagri.rw", Role.ADMIN, "Kigali", hash);
         User farmer = user("Jean Habimana", "farmer@smartagri.rw", Role.FARMER, "Musanze", hash);
         User farmer2 = user("Alice Uwase", "farmer2@smartagri.rw", Role.FARMER, "Huye", hash);
+        // Marketplace contact settings: farmer 1 shares WhatsApp + e-mail, farmer 2 keeps the e-mail private
+        farmer.setWhatsappNumber("0788 123 456");
+        farmer.setContactEmail("greenvalley.farm@example.com");
+        farmer2.setWhatsappNumber("+250 722 654 321");
+        farmer2.setShowEmail(false);
         User buyer = user("Kigali Fresh Foods Ltd", "buyer@smartagri.rw", Role.BUYER, "Kigali", hash);
         User buyer2 = user("Huye Hotel & Restaurant", "buyer2@smartagri.rw", Role.BUYER, "Huye", hash);
 
@@ -220,9 +228,17 @@ public class DataSeeder implements CommandLineRunner {
         diseases.save(d2);
 
         // ----- Market -----
-        Product prodPotato = product(farmer, hPotato, "Irish Potatoes (Kinigi)", "Tuber", "kg", "12000", "450", "Musanze");
-        product(farmer, hBeans, "Dry Beans (RWR 2245)", "Legume", "kg", "900", "1100", "Musanze");
-        product(farmer2, null, "Fresh Tomatoes", "Vegetable", "kg", "600", "700", "Huye");
+        Product prodPotato = product(farmer, hPotato, "Irish Potatoes (Kinigi)", "Tuber", "kg", "12000", "450", "Musanze",
+                "Clean, well-sorted Kinigi potatoes from the volcanic soils of Musanze. Ideal for restaurants, schools and retailers. Sold per kg; bulk discounts can be negotiated.", "potatoes.jpg");
+        product(farmer, hBeans, "Dry Beans (RWR 2245)", "Legume", "kg", "900", "1100", "Musanze",
+                "Sun-dried RWR 2245 beans, sorted and bagged. Good cooking quality.", null);
+        product(farmer2, null, "Fresh Tomatoes", "Vegetable", "basket", "60", "7000", "Huye",
+                "Firm Roma tomatoes picked to order. One basket holds about 10 kg.", "tomatoes.jpg");
+        product(farmer2, null, "Red Onions", "Vegetable", "bag", "25", "18000", "Huye",
+                "Red onions in 25 kg bags, cured and ready for storage.", "onions.jpg");
+        Product draft = product(farmer, null, "Green Maize Cobs", "Cereal", "piece", "3000", "150", "Musanze",
+                "Fresh maize cobs - available from next month.", null);
+        draft.setActive(false); // unpublished draft: visible only to the farmer
         MarketOrder o = new MarketOrder();
         o.setBuyer(buyer);
         o.setFarmer(farmer);
@@ -268,21 +284,47 @@ public class DataSeeder implements CommandLineRunner {
         pay.setReferenceId(sub.getId());
 
         // ----- Agricultural advisory content (general guidance, not prescriptions) -----
-        article(admin, AdvisoryCategory.SEASONAL_TIPS, null, "Preparing for Season A planting",
+        AdvisoryArticle a1 = article(admin, AdvisoryCategory.SEASONAL_TIPS, null, "Preparing for Season A planting",
                 "Plan land preparation, seed and inputs before the September rains.",
                 "1. Clear and till fields 2-3 weeks before the expected onset of rains.\n2. Buy certified seed from registered agro-dealers.\n3. Test soil (pH and nutrients) to plan fertilizer needs.\n4. Repair terraces and drainage channels on slopes.\n5. Plan planting dates using the 7-day forecast on the Weather page.");
-        article(admin, AdvisoryCategory.PEST_DISEASE, "Maize", "Recognising fall armyworm early",
+        AdvisoryArticle a2 = article(admin, AdvisoryCategory.PEST_DISEASE, "Maize", "Recognising fall armyworm early",
                 "Scout maize twice a week: look for window-pane feeding and frass in the whorl.",
                 "Fall armyworm larvae feed inside the maize whorl. Early signs are small transparent 'window panes' on young leaves, later ragged holes and sawdust-like frass.\n\nWhat to do:\n- Scout 20 plants in a W pattern across the field twice a week.\n- Record the percentage of damaged plants in a disease/pest report.\n- Hand-pick egg masses and larvae on small plots.\n- Contact your local extension office before using any pesticide; follow label instructions and safety rules.");
-        article(admin, AdvisoryCategory.PEST_DISEASE, "Irish Potato", "Late blight: prevention in wet weather",
+        AdvisoryArticle a3 = article(admin, AdvisoryCategory.PEST_DISEASE, "Irish Potato", "Late blight: prevention in wet weather",
                 "Late blight spreads quickly in cool, humid weather. Prevention is key.",
                 "- Use healthy seed tubers and resistant varieties where available.\n- Avoid overhead irrigation; keep foliage dry.\n- Remove and destroy infected plants.\n- Watch the weather page: several cool wet days increase risk.\n- Ask an agronomist for an approved spray programme for your area.");
-        article(admin, AdvisoryCategory.FERTILIZER, null, "Using fertilizer efficiently",
+        AdvisoryArticle a4 = article(admin, AdvisoryCategory.FERTILIZER, null, "Using fertilizer efficiently",
                 "Apply the right product, at the right rate, time and place.",
                 "- Base fertilizer decisions on a soil test.\n- Apply basal fertilizer at planting, placed near (not touching) the seed.\n- Split nitrogen top-dressing to reduce losses.\n- Avoid applying before heavy rain (check the forecast).\n- Record every application in the Fertilizers & Pesticides page to track costs and stock.");
-        article(admin, AdvisoryCategory.IRRIGATION, null, "Irrigating with soil-moisture data",
+        AdvisoryArticle a5 = article(admin, AdvisoryCategory.IRRIGATION, null, "Irrigating with soil-moisture data",
                 "Irrigate when soil moisture drops below the field threshold, not by habit.",
                 "Set a moisture threshold for each field (e.g. 30% for most vegetables). The system alerts you when a sensor reading falls below it. Irrigate early in the morning or evening, and record each irrigation so water use can be compared between fields.");
+
+        translations(a1,
+                new String[]{"Kwitegura guhinga mu Gihembwe A", "Tegura isuka, imbuto n'inyongeramusaruro mbere y'imvura yo muri Nzeri.",
+                        "1. Tunganya kandi uhinge imirima ibyumweru 2-3 mbere y'uko imvura igwa.\n2. Gura imbuto zemewe ku bacuruzi banditswe.\n3. Pima ubutaka (pH n'intungamubiri) kugira ngo umenye ifumbire ukeneye.\n4. Sana amaterasi n'imiyoboro y'amazi ku misozi.\n5. Hitamo amatariki yo gutera ukoresheje iteganyagihe ry'iminsi 7 ku rupapuro rw'Iteganyagihe."},
+                new String[]{"Préparer les semis de la saison A", "Planifiez la préparation du sol, les semences et les intrants avant les pluies de septembre.",
+                        "1. Défrichez et labourez les parcelles 2 à 3 semaines avant le début prévu des pluies.\n2. Achetez des semences certifiées chez des agro-fournisseurs agréés.\n3. Analysez le sol (pH et nutriments) pour planifier les besoins en engrais.\n4. Réparez les terrasses et les canaux de drainage sur les pentes.\n5. Choisissez les dates de semis à l'aide des prévisions à 7 jours de la page Météo."});
+        translations(a2,
+                new String[]{"Kumenya hakiri kare nkongwa y'ibigori", "Genzura ibigori kabiri mu cyumweru: reba amababi yariwe n'imyanda mu gihuru cy'ibigori.",
+                        "Nkongwa (fall armyworm) irya mu gihuru cy'ibigori. Ibimenyetso bya mbere ni udusate tubonerana ku mababi akiri mato, nyuma hakaza imyobo n'imyanda imeze nk'ivu ry'ibiti.\n\nIcyo wakora:\n- Genzura ibigori 20 ukoresheje ishusho ya W mu murima, kabiri mu cyumweru.\n- Andika ijanisha ry'ibigori byangiritse muri raporo y'udukoko/indwara.\n- Tora amagi n'inyo n'intoki ku mirima mito.\n- Baza abashinzwe ubuhinzi mbere yo gukoresha umuti wica udukoko; kurikiza amabwiriza ari ku gipfunyika n'amategeko y'umutekano."},
+                new String[]{"Reconnaître tôt la chenille légionnaire d'automne", "Inspectez le maïs deux fois par semaine : recherchez les feuilles « fenêtrées » et les déjections dans le cornet.",
+                        "Les larves de la chenille légionnaire d'automne se nourrissent dans le cornet du maïs. Les premiers signes sont de petites « fenêtres » transparentes sur les jeunes feuilles, puis des trous irréguliers et des déjections ressemblant à de la sciure.\n\nQue faire :\n- Inspectez 20 plants en suivant un parcours en W dans la parcelle, deux fois par semaine.\n- Notez le pourcentage de plants touchés dans un signalement ravageur/maladie.\n- Ramassez à la main les masses d'œufs et les larves sur les petites parcelles.\n- Contactez le service de vulgarisation local avant tout pesticide ; respectez l'étiquette et les consignes de sécurité."});
+        translations(a3,
+                new String[]{"Kurwanya uburure bw'ibirayi mu gihe cy'imvura", "Uburure (late blight) bukwirakwira vuba mu gihe cy'ubukonje n'ubuhehere. Kwirinda ni ingenzi.",
+                        "- Koresha imbuto z'ibirayi nzima n'amoko arwanya indwara aho bishoboka.\n- Irinde kuhira hejuru y'ibimera; amababi agume yumutse.\n- Randura kandi utwike ibimera byafashwe.\n- Kurikirana iteganyagihe: iminsi myinshi y'ubukonje n'imvura yongera ibyago.\n- Baza umuhanga mu buhinzi gahunda y'imiti yemewe mu karere kawe."},
+                new String[]{"Mildiou de la pomme de terre : prévention par temps humide", "Le mildiou se propage vite par temps frais et humide. La prévention est essentielle.",
+                        "- Utilisez des tubercules sains et des variétés résistantes si possible.\n- Évitez l'irrigation par aspersion ; gardez le feuillage sec.\n- Arrachez et détruisez les plants infectés.\n- Surveillez la météo : plusieurs jours frais et pluvieux augmentent le risque.\n- Demandez à un agronome un programme de traitement homologué pour votre région."});
+        translations(a4,
+                new String[]{"Gukoresha ifumbire neza", "Koresha ifumbire ikwiye, ku rugero rukwiye, igihe gikwiye n'ahantu hakwiye.",
+                        "- Hitamo ifumbire ushingiye ku isuzuma ry'ubutaka.\n- Shyira ifumbire y'ibanze igihe cyo gutera, hafi y'imbuto ariko itazikoraho.\n- Gabanyamo kabiri ifumbire ya azote kugira ngo itapfa ubusa.\n- Irinde gufumbira mbere y'imvura nyinshi (reba iteganyagihe).\n- Andika buri ikoreshwa ku rupapuro rw'Ifumbire n'Imiti kugira ngo ukurikirane ikiguzi n'ububiko."},
+                new String[]{"Utiliser les engrais efficacement", "Appliquez le bon produit, à la bonne dose, au bon moment et au bon endroit.",
+                        "- Basez vos choix d'engrais sur une analyse de sol.\n- Apportez l'engrais de fond au semis, près de la semence sans la toucher.\n- Fractionnez l'azote en couverture pour limiter les pertes.\n- Évitez d'épandre avant une forte pluie (consultez les prévisions).\n- Enregistrez chaque application dans la page Engrais et pesticides pour suivre les coûts et le stock."});
+        translations(a5,
+                new String[]{"Kuhira ukoresheje amakuru y'ubuhehere bw'ubutaka", "Uhira iyo ubuhehere bw'ubutaka bugiye munsi y'urugero rw'umurima, atari ku bw'akamenyero.",
+                        "Shyiraho urugero rw'ubuhehere kuri buri murima (urugero 30% ku mboga nyinshi). Sisitemu ikumenyesha iyo igipimo cy'icyuma gipima kigiye munsi yarwo. Uhira mu gitondo cya kare cyangwa nimugoroba, kandi wandike buri kuhira kugira ngo ugereranye amazi akoreshwa mu mirima itandukanye."},
+                new String[]{"Irriguer grâce aux données d'humidité du sol", "Irriguez lorsque l'humidité du sol passe sous le seuil de la parcelle, pas par habitude.",
+                        "Définissez un seuil d'humidité pour chaque parcelle (par ex. 30 % pour la plupart des légumes). Le système vous alerte lorsqu'une mesure de capteur passe en dessous. Irriguez tôt le matin ou le soir, et enregistrez chaque irrigation pour comparer la consommation d'eau entre parcelles."});
 
         // ----- Sales & expenses spread over the last months (for the finance charts) -----
         String[][] saleData = {
@@ -301,6 +343,8 @@ public class DataSeeder implements CommandLineRunner {
             sale.setUnitPrice(new BigDecimal(s[3]));
             sale.setTotalAmount(sale.getQuantity().multiply(sale.getUnitPrice()));
             sale.setSaleDate(today.minusDays(Long.parseLong(s[4])));
+            // link each sale to the crop it came from (profit/loss per crop)
+            sale.setPlanting(s[1].startsWith("Irish") ? pPotatoOld : pBeansOld);
             sales.save(sale);
         }
         Object[][] expenseData = {
@@ -320,6 +364,14 @@ public class DataSeeder implements CommandLineRunner {
             ex.setAmount(new BigDecimal((String) e[1]));
             ex.setExpenseDate(today.minusDays((Long) e[2]));
             ex.setDescription((String) e[3]);
+            // crop costs are linked to their planting; general farm costs (equipment, fuel...) stay farm-wide
+            String d = (String) e[3];
+            long days = (Long) e[2];
+            if (d.startsWith("Potato seed")) ex.setPlanting(days > 200 ? pPotatoOld : pPotato);
+            else if (d.equals("Bean seed")) ex.setPlanting(pBeansOld);
+            else if (d.equals("Planting labour") || d.equals("Harvest labour") || d.equals("Truck hire to market") || d.equals("Fungicide")) ex.setPlanting(pPotatoOld);
+            else if (d.startsWith("Maize seed") || d.equals("Weeding")) ex.setPlanting(pMaize);
+            else if (d.equals("Delivery to Kigali") || d.equals("Casual labour")) ex.setPlanting(pPotato);
             expenses.save(ex);
         }
 
@@ -508,7 +560,8 @@ public class DataSeeder implements CommandLineRunner {
         applications.save(a);
     }
 
-    private Product product(User farmer, HarvestRecord h, String name, String cat, String unit, String qty, String price, String loc) {
+    private Product product(User farmer, HarvestRecord h, String name, String cat, String unit, String qty, String price, String loc,
+                            String description, String photo) {
         Product p = new Product();
         p.setFarmer(farmer);
         p.setHarvest(h);
@@ -518,7 +571,14 @@ public class DataSeeder implements CommandLineRunner {
         p.setQuantityAvailable(new BigDecimal(qty));
         p.setPricePerUnit(new BigDecimal(price));
         p.setLocation(loc);
-        p.setDescription("Fresh produce from a fictional demo farm.");
+        p.setDescription(description);
+        if (photo != null) {
+            try (var in = getClass().getResourceAsStream("/seed-images/" + photo)) {
+                if (in != null) p.getImages().add(fileStorage.storeStream(in, ".jpg"));
+            } catch (java.io.IOException e) {
+                log.warn("Could not copy demo photo {}", photo);
+            }
+        }
         return products.save(p);
     }
 
@@ -533,7 +593,7 @@ public class DataSeeder implements CommandLineRunner {
         return farmWorkers.save(w);
     }
 
-    private void article(User author, AdvisoryCategory cat, String crop, String title, String summary, String content) {
+    private AdvisoryArticle article(User author, AdvisoryCategory cat, String crop, String title, String summary, String content) {
         AdvisoryArticle a = new AdvisoryArticle();
         a.setAuthor(author);
         a.setCategory(cat);
@@ -541,7 +601,13 @@ public class DataSeeder implements CommandLineRunner {
         a.setTitle(title);
         a.setSummary(summary);
         a.setContent(content);
-        advisory.save(a);
+        return advisory.save(a);
+    }
+
+    /** Kinyarwanda and French versions of an advisory article: {title, summary, content}. */
+    private void translations(AdvisoryArticle a, String[] rw, String[] fr) {
+        a.setTitleRw(rw[0]); a.setSummaryRw(rw[1]); a.setContentRw(rw[2]);
+        a.setTitleFr(fr[0]); a.setSummaryFr(fr[1]); a.setContentFr(fr[2]);
     }
 
     private Task task(Farm farm, Field field, FarmWorker to, User by, String title, String desc, LocalDate due, TaskPriority pr, TaskStatus st) {

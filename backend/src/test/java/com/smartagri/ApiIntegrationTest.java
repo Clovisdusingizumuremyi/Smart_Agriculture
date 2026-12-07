@@ -241,4 +241,53 @@ class ApiIntegrationTest {
                 .andExpect(jsonPath("$", hasSize(greaterThan(0))));
         mvc.perform(get("/api/advisory").header("Authorization", token("buyer"))).andExpect(status().isForbidden());
     }
+
+    @Test // TC-22: preferred language is saved on the account; unsupported languages rejected; English by default
+    void preferredLanguage() throws Exception {
+        String buyer = token("buyer2");
+        mvc.perform(get("/api/auth/me").header("Authorization", buyer)).andExpect(jsonPath("$.language").value("en"));
+        mvc.perform(patch("/api/auth/language").header("Authorization", buyer).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"language\":\"rw\"}")).andExpect(status().isOk()).andExpect(jsonPath("$.language").value("rw"));
+        mvc.perform(patch("/api/auth/language").header("Authorization", buyer).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"language\":\"de\"}")).andExpect(status().isBadRequest());
+        mvc.perform(patch("/api/auth/language").header("Authorization", buyer).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"language\":\"en\"}")).andExpect(status().isOk());
+    }
+
+    @Test // TC-23: profit or loss per crop, from planting to harvest
+    void cropProfitOrLoss() throws Exception {
+        String farmer = token("farmer");
+        JsonNode plantings = json.readTree(mvc.perform(get("/api/plantings").header("Authorization", farmer)).andReturn().getResponse().getContentAsString());
+        long maize = -1;
+        for (JsonNode p : plantings) if (p.get("crop").get("name").asText().equals("Maize") && p.get("status").asText().equals("ACTIVE")
+                && p.get("field").get("farm").get("name").asText().equals("Green Valley Farm")) maize = p.get("id").asLong();
+        String before = mvc.perform(get("/api/plantings/" + maize + "/finance").header("Authorization", farmer))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.crop").value("Maize"))
+                // fertilizer applied to this planting is counted automatically (NPK 200 kg x 950 + Urea 100 kg x 800)
+                .andExpect(jsonPath("$.costs[?(@.source == 'INPUT')].amount", hasItems(190000.0, 80000.0)))
+                .andReturn().getResponse().getContentAsString();
+        double costBefore = json.readTree(before).get("totalCost").asDouble();
+
+        // the farmer records a crop cost and a sale for this crop
+        mvc.perform(post("/api/expenses").header("Authorization", farmer).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"plantingId\":" + maize + ",\"category\":\"LABOR\",\"amount\":50000,\"expenseDate\":\"2026-01-10\",\"description\":\"Harvest labour\"}"))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.planting.id").value((int) maize));
+        mvc.perform(post("/api/sales").header("Authorization", farmer).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"plantingId\":" + maize + ",\"buyerName\":\"Local market\",\"productName\":\"Maize grain\",\"quantity\":1000,\"unitPrice\":400,\"saleDate\":\"2026-01-12\"}"))
+                .andExpect(status().isCreated());
+        String after = mvc.perform(get("/api/plantings/" + maize + "/finance").header("Authorization", farmer)).andReturn().getResponse().getContentAsString();
+        JsonNode a = json.readTree(after);
+        org.junit.jupiter.api.Assertions.assertEquals(costBefore + 50000, a.get("totalCost").asDouble(), 0.01);
+        org.junit.jupiter.api.Assertions.assertEquals(400000, a.get("revenue").asDouble(), 0.01);
+        double profit = a.get("revenue").asDouble() - a.get("totalCost").asDouble();
+        org.junit.jupiter.api.Assertions.assertEquals(profit, a.get("profit").asDouble(), 0.01);
+        org.junit.jupiter.api.Assertions.assertEquals(profit >= 0 ? (profit == 0 ? "BREAK_EVEN" : "PROFIT") : "LOSS", a.get("result").asText());
+
+        // overview of all crops; another farmer cannot see this crop's finances
+        mvc.perform(get("/api/finance/crops").header("Authorization", farmer)).andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].crop", hasItem("Irish Potato")));
+        mvc.perform(get("/api/plantings/" + maize + "/finance").header("Authorization", token("farmer2"))).andExpect(status().isForbidden());
+        mvc.perform(get("/api/finance/crops").header("Authorization", token("buyer"))).andExpect(status().isForbidden());
+    }
 }

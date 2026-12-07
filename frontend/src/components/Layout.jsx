@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
-  BarChart3, Bell, BookOpen, Bug, ClipboardList, CloudSun, Crown, CreditCard, Droplets, Gauge, Grid3x3, LayoutDashboard, Leaf,
+  BarChart3, Bell, BookOpen, Bug, CloudSun, Crown, CreditCard, Droplets, Gauge, Grid3x3, LayoutDashboard, Leaf,
   LogOut, Map, Menu, Package, Receipt, ScanSearch, Settings, ShieldCheck, ShoppingCart, Sprout, Store, Users, Wallet, Wheat, X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import api from '../api/client';
 import { baseFor } from '../utils/paths';
 import { label } from '../utils/format';
+import { t } from '../i18n';
+import { LanguageSwitcher } from '../i18n/LanguageSwitcher';
 
 /** Sidebar navigation per role (paths are relative to the role area, e.g. /farmer). */
 export const NAV = {
@@ -17,7 +19,6 @@ export const NAV = {
       { to: '/farms', label: 'Farms', icon: Map },
       { to: '/fields', label: 'Fields', icon: Grid3x3 },
       { to: '/crops', label: 'Crops & Plantings', icon: Sprout },
-      { to: '/tasks', label: 'Tasks & Workers', icon: ClipboardList },
       { to: '/harvests', label: 'Harvests', icon: Wheat },
     ] },
     { section: 'Monitoring', items: [
@@ -68,8 +69,8 @@ export function useUnreadCount() {
     let alive = true;
     const load = () => api.get('/notifications/unread-count').then((r) => alive && setUnread(r.data.count)).catch(() => {});
     load();
-    const t = setInterval(load, 30000);
-    return () => { alive = false; clearInterval(t); };
+    const timer = setInterval(load, 30000);
+    return () => { alive = false; clearInterval(timer); };
   }, [location.pathname]);
   return unread;
 }
@@ -93,34 +94,35 @@ export default function Layout() {
       {open && <div className="fixed inset-0 z-30 bg-slate-900/40 lg:hidden" onClick={() => setOpen(false)} />}
       <aside className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col bg-brand-950 text-brand-50 transition-transform lg:static lg:translate-x-0 ${open ? 'translate-x-0' : '-translate-x-full'}`}>
         <div className="flex h-16 items-center justify-between px-5">
-          <Link to="/" className="flex items-center gap-2" title="Home page">
+          <Link to="/" className="flex items-center gap-2" title={t('Home page')}>
             <div className="rounded-lg bg-brand-500 p-1.5"><Leaf className="h-5 w-5 text-white" /></div>
-            <span className="text-lg font-semibold text-white">Smart Agriculture</span>
+            <span className="text-lg font-semibold text-white">{t('Smart Agriculture')}</span>
           </Link>
-          <button className="lg:hidden" onClick={() => setOpen(false)} aria-label="Close menu"><X className="h-5 w-5" /></button>
+          <button className="lg:hidden" onClick={() => setOpen(false)} aria-label={t('Close menu')}><X className="h-5 w-5" /></button>
         </div>
-        <div className="mx-3 mb-2 rounded-lg bg-brand-900/60 px-3 py-2 text-xs text-brand-200">{user.role === 'ADMIN' ? 'Administration' : 'Farmer workspace'}</div>
+        <div className="mx-3 mb-2 rounded-lg bg-brand-900/60 px-3 py-2 text-xs text-brand-200">{t(user.role === 'ADMIN' ? 'Administration' : 'Farmer workspace')}</div>
         <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-2">
           {sections.map((s) => (
             <div key={s.section}>
-              <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-brand-300/70">{s.section}</p>
+              <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-brand-300/70">{t(s.section)}</p>
               {s.items.map((i) => (
                 <NavLink key={i.to} to={base + i.to}
                   className={({ isActive }) => `flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition ${isActive ? 'bg-brand-700 text-white' : 'text-brand-100/80 hover:bg-brand-900 hover:text-white'}`}>
-                  <i.icon className="h-4 w-4" />{i.label}
+                  <i.icon className="h-4 w-4" />{t(i.label)}
                 </NavLink>
               ))}
             </div>
           ))}
         </nav>
-        <div className="border-t border-brand-900 p-4 text-xs text-brand-300/70">Smart Agriculture Management System v2.0</div>
+        <div className="border-t border-brand-900 p-4 text-xs text-brand-300/70">{t('Smart Agriculture Management System')} v2.0</div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-slate-200 bg-white/90 px-4 backdrop-blur sm:px-6">
-          <button className="btn-ghost lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu"><Menu className="h-5 w-5" /></button>
+          <button className="btn-ghost lg:hidden" onClick={() => setOpen(true)} aria-label={t('Open menu')}><Menu className="h-5 w-5" /></button>
           <div className="flex-1" />
-          <Link to={`${base}/notifications`} className="relative rounded-lg p-2 text-slate-500 hover:bg-slate-100" aria-label="Notifications">
+          <LanguageSwitcher compact />
+          <Link to={`${base}/notifications`} className="relative rounded-lg p-2 text-slate-500 hover:bg-slate-100" aria-label={t('Notifications')}>
             <Bell className="h-5 w-5" />
             {unread > 0 && <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">{unread > 99 ? '99+' : unread}</span>}
           </Link>
@@ -131,7 +133,7 @@ export default function Layout() {
               <p className="text-xs leading-tight text-slate-500">{label(user.role)}</p>
             </div>
           </Link>
-          <button className="btn-ghost" onClick={() => { logout(); navigate('/'); }} title="Sign out" aria-label="Sign out"><LogOut className="h-5 w-5" /></button>
+          <button className="btn-ghost" onClick={() => { logout(); navigate('/'); }} title={t('Sign out')} aria-label={t('Sign out')}><LogOut className="h-5 w-5" /></button>
         </header>
         <main className="flex-1 p-4 sm:p-6 lg:p-8"><Outlet /></main>
       </div>

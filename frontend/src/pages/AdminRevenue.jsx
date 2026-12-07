@@ -5,6 +5,7 @@ import { useApi } from '../utils/useApi';
 import DataTable from '../components/DataTable';
 import { Badge, EmptyState, ErrorAlert, InfoAlert, Loading, PageHeader, StatCard, Tabs } from '../components/ui';
 import { date, dateTime, enumOptions, label, money } from '../utils/format';
+import { t } from '../i18n';
 
 /** Admin: subscriptions, payments and platform revenue (business model reporting). */
 export default function AdminRevenue() {
@@ -17,7 +18,7 @@ export default function AdminRevenue() {
 
   return (
     <div>
-      <PageHeader icon={CreditCard} title="Subscriptions & Payments" subtitle="Platform revenue from Premium subscriptions and marketplace commissions" />
+      <PageHeader icon={CreditCard} title={t('Subscriptions & Payments')} subtitle="Platform revenue from Premium subscriptions and marketplace commissions" />
       <ErrorAlert message={rev.error} onRetry={rev.reload} />
       {rev.loading ? <Loading /> : r && (
         <>
@@ -27,13 +28,13 @@ export default function AdminRevenue() {
             <StatCard label="Commission revenue" value={money(r.commissionRevenue)} icon={Percent} tone="blue" />
             <StatCard label="Marketplace sales (GMV)" value={money(r.marketplaceGmv)} icon={CreditCard} tone="violet" hint="completed orders" />
           </div>
-          {r.simulatedPayments > 0 && <div className="mb-6"><InfoAlert tone="amber">Online payments are currently <b>simulated (test mode)</b>. {r.simulatedPayments} successful payment(s) are test transactions; connect a payment gateway (e.g. mobile money API) before going live.</InfoAlert></div>}
+          {r.simulatedPayments > 0 && <div className="mb-6"><InfoAlert tone="amber">{t('Online payments are currently')}{' '}<b>{t('simulated (test mode)')}</b>. {t('{n} successful payment(s) are test transactions; connect a payment gateway (e.g. mobile money API) before going live.', { n: r.simulatedPayments })}</InfoAlert></div>}
           <div className="card mb-6 p-5">
-            <h3 className="mb-3 font-semibold">Revenue by month</h3>
-            {r.revenueByMonth.length === 0 ? <EmptyState title="No revenue yet" /> : (
+            <h3 className="mb-3 font-semibold">{t('Revenue by month')}</h3>
+            {r.revenueByMonth.length === 0 ? <EmptyState title={t('No revenue yet')} /> : (
               <ResponsiveContainer width="100%" height={260}>
                 <BarChart data={r.revenueByMonth}><CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" /><XAxis dataKey="month" /><YAxis /><Tooltip formatter={(v) => money(v)} /><Legend />
-                  <Bar dataKey="subscriptions" name="Subscriptions" stackId="a" fill="#16a34a" /><Bar dataKey="commissions" name="Commissions" stackId="a" fill="#0ea5e9" radius={[4, 4, 0, 0]} /></BarChart>
+                  <Bar dataKey="subscriptions" name={t('Subscriptions')} stackId="a" fill="#16a34a" /><Bar dataKey="commissions" name={t('Commissions')} stackId="a" fill="#0ea5e9" radius={[4, 4, 0, 0]} /></BarChart>
               </ResponsiveContainer>
             )}
           </div>
@@ -49,7 +50,7 @@ export default function AdminRevenue() {
             { key: 'description', header: 'Description' },
             { key: 'amount', header: 'Amount', render: (p) => <span className="font-medium">{money(p.amount)}</span> },
             { key: 'method', header: 'Method', render: (p) => label(p.method) },
-            { key: 'status', header: 'Status', render: (p) => <div className="flex gap-1"><Badge tone={p.status === 'SUCCESSFUL' ? 'green' : 'red'}>{label(p.status)}</Badge>{p.simulated && <Badge tone="amber">Test</Badge>}</div> },
+            { key: 'status', header: 'Status', render: (p) => <div className="flex gap-1"><Badge tone={p.status === 'SUCCESSFUL' ? 'green' : 'red'}>{label(p.status)}</Badge>{p.simulated && <Badge tone="amber">{t('Test')}</Badge>}</div> },
             { key: 'transactionRef', header: 'Reference' },
           ]} />
       )) : (subs.loading ? <Loading /> : (

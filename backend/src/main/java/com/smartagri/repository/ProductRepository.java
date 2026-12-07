@@ -14,4 +14,9 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     List<Product> findByActiveTrueAndQuantityAvailableGreaterThanOrderByCreatedAtDesc(BigDecimal min);
     long countByFarmerIdAndActiveTrue(Long farmerId);
     long countByActiveTrue();
+    @Modifying
+    @Query("update Product p set p.viewCount = p.viewCount + 1 where p.id = :id")
+    int incrementViews(@Param("id") Long id);
+    @Query("select count(p) > 0 from Product p join p.images i where i = :file")
+    boolean existsByImage(@Param("file") String file);
 }

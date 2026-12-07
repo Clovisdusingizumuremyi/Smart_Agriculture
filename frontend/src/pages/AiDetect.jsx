@@ -5,6 +5,7 @@ import { useApi } from '../utils/useApi';
 import ProtectedImage from './ProtectedImage';
 import { Badge, EmptyState, ErrorAlert, InfoAlert, PageHeader, ProgressBar, Spinner } from '../components/ui';
 import { dateTime } from '../utils/format';
+import { t, tText } from '../i18n';
 
 const pct = (c) => (c == null ? null : Math.round(c * 100));
 
@@ -34,36 +35,36 @@ export default function AiDetect() {
 
   return (
     <div>
-      <PageHeader icon={ScanSearch} title="AI Disease Detection" subtitle="Upload a photo of a crop leaf to get an AI-assisted indication of possible diseases" />
-      <div className="mb-6"><InfoAlert tone="amber"><b>Assistance tool only.</b> Predictions are not a confirmed diagnosis and do not prescribe pesticides. Always report suspected problems to an agricultural officer.</InfoAlert></div>
+      <PageHeader icon={ScanSearch} title={t('AI Disease Detection')} subtitle="Upload a photo of a crop leaf to get an AI-assisted indication of possible diseases" />
+      <div className="mb-6"><InfoAlert tone="amber"><b>{t('Assistance tool only.')}</b> {t('Predictions are not a confirmed diagnosis and do not prescribe pesticides. Always report suspected problems to an agricultural officer.')}</InfoAlert></div>
       {status.data && !status.data.available && <ErrorAlert message="The AI service is offline. Start it with: cd ai-service && python -m uvicorn main:app --port 8000" />}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div className="card p-5">
           <label className="flex h-72 cursor-pointer flex-col items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 hover:border-brand-400"
             onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); choose(e.dataTransfer.files[0]); }}>
             {preview ? <img src={preview} alt="Selected leaf" className="h-full w-full object-contain" /> : (
-              <><ImagePlus className="h-10 w-10 text-slate-400" /><p className="mt-2 text-sm font-medium text-slate-600">Click or drop a leaf photo</p><p className="text-xs text-slate-400">JPEG, PNG or WEBP · max 5 MB · single leaf, good light</p></>
+              <><ImagePlus className="h-10 w-10 text-slate-400" /><p className="mt-2 text-sm font-medium text-slate-600">{t('Click or drop a leaf photo')}</p><p className="text-xs text-slate-400">{t('JPEG, PNG or WEBP · max 5 MB · single leaf, good light')}</p></>
             )}
             <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => choose(e.target.files[0])} />
           </label>
           <div className="mt-4"><ErrorAlert message={error} /></div>
-          <button className="btn-primary w-full" disabled={!file || busy} onClick={analyse}>{busy ? <Spinner className="h-4 w-4 text-white" /> : <Sparkles className="h-4 w-4" />}Analyse image</button>
+          <button className="btn-primary w-full" disabled={!file || busy} onClick={analyse}>{busy ? <Spinner className="h-4 w-4 text-white" /> : <Sparkles className="h-4 w-4" />}{t('Analyse image')}</button>
         </div>
         <div className="card p-5">
-          <h3 className="mb-4 font-semibold">Result</h3>
-          {!result ? <EmptyState title="No analysis yet" text="Upload a photo and click Analyse." /> : <PredictionView p={result} />}
+          <h3 className="mb-4 font-semibold">{t('Result')}</h3>
+          {!result ? <EmptyState title={t('No analysis yet')} text="Upload a photo and click Analyse." /> : <PredictionView p={result} />}
         </div>
       </div>
-      <h3 className="mb-3 mt-8 font-semibold">Prediction history</h3>
-      {history.data.length === 0 ? <div className="card"><EmptyState title="No predictions yet" /></div> : (
+      <h3 className="mb-3 mt-8 font-semibold">{t('Prediction history')}</h3>
+      {history.data.length === 0 ? <div className="card"><EmptyState title={t('No predictions yet')} /></div> : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {history.data.map((p) => (
             <div key={p.id} className="card overflow-hidden">
               <ProtectedImage name={p.imagePath} className="h-36 w-full" />
               <div className="space-y-1 p-3 text-sm">
-                <p className="font-medium">{p.predictedClass}</p>
+                <p className="font-medium">{tText(p.predictedClass)}</p>
                 <p className="text-xs text-slate-500">{pct(p.confidence) != null && `${pct(p.confidence)}% · `}{dateTime(p.createdAt)}</p>
-                {p.simulated && <Badge tone="amber">Simulated</Badge>}
+                {p.simulated && <Badge tone="amber">{t('Simulated')}</Badge>}
               </div>
             </div>
           ))}
@@ -79,21 +80,21 @@ function PredictionView({ p }) {
     <div className="space-y-4">
       {p.simulated && (
         <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
-          <AlertTriangle className="h-4 w-4 shrink-0" />SIMULATED result: the AI service is running without a trained model (demo mode). See ai-service/README.md to install a real model.
+          <AlertTriangle className="h-4 w-4 shrink-0" />{t('SIMULATED result: the AI service is running without a trained model (demo mode). See ai-service/README.md to install a real model.')}
         </div>
       )}
       <div>
-        <p className="text-xs uppercase tracking-wide text-slate-500">Predicted class</p>
-        <p className={`text-2xl font-semibold ${healthy ? 'text-brand-700' : 'text-red-700'}`}>{p.predictedClass}</p>
-        <p className="text-xs text-slate-500">Model: {p.modelName}</p>
+        <p className="text-xs uppercase tracking-wide text-slate-500">{t('Predicted class')}</p>
+        <p className={`text-2xl font-semibold ${healthy ? 'text-brand-700' : 'text-red-700'}`}>{tText(p.predictedClass)}</p>
+        <p className="text-xs text-slate-500">{t('Model:')}{' '}{p.modelName}</p>
       </div>
       {p.confidence != null && (
         <div>
-          <div className="mb-1 flex justify-between text-sm"><span>Confidence</span><span className="font-semibold">{pct(p.confidence)}%</span></div>
+          <div className="mb-1 flex justify-between text-sm"><span>{t('Confidence')}</span><span className="font-semibold">{pct(p.confidence)}%</span></div>
           <ProgressBar value={pct(p.confidence)} tone={pct(p.confidence) > 70 ? 'bg-brand-500' : 'bg-amber-500'} />
         </div>
       )}
-      <div className="whitespace-pre-line rounded-lg bg-slate-50 p-3 text-sm text-slate-700">{p.guidance}</div>
+      <div className="whitespace-pre-line rounded-lg bg-slate-50 p-3 text-sm text-slate-700">{tText(p.guidance)}</div>
     </div>
   );
 }

@@ -7,6 +7,7 @@ import FormModal from '../components/FormModal';
 import { ConfirmDialog, ErrorAlert, Loading, PageHeader } from '../components/ui';
 import { num } from '../utils/format';
 import { fieldFormFields, fieldInitial } from './fieldForm';
+import { t } from '../i18n';
 
 export default function Fields() {
   const { hasRole } = useAuth();
@@ -24,15 +25,15 @@ export default function Fields() {
     { key: 'moistureThreshold', header: 'Moisture threshold', render: (r) => `${r.moistureThreshold}%` },
     ...(canEdit ? [{ key: 'actions', header: '', render: (r) => (
       <div className="flex justify-end gap-1">
-        <button className="btn-ghost" title="Edit" onClick={() => crud.setForm({ mode: 'edit', row: r })}><Pencil className="h-4 w-4" /></button>
-        <button className="btn-ghost text-red-600" title="Delete" onClick={() => crud.setConfirm({ url: `/fields/${r.id}`, message: `Delete field "${r.name}"?` })}><Trash2 className="h-4 w-4" /></button>
+        <button className="btn-ghost" title={t('Edit')} onClick={() => crud.setForm({ mode: 'edit', row: r })}><Pencil className="h-4 w-4" /></button>
+        <button className="btn-ghost text-red-600" title={t('Delete')} onClick={() => crud.setConfirm({ url: `/fields/${r.id}`, message: `Delete field "${r.name}"?` })}><Trash2 className="h-4 w-4" /></button>
       </div>) }] : []),
   ];
 
   return (
     <div>
-      <PageHeader icon={Grid3x3} title="Fields" subtitle="Farm divisions with their soil and irrigation characteristics"
-        actions={canEdit && <button className="btn-primary" onClick={() => crud.setForm({ mode: 'create' })} disabled={!farms.length}><Plus className="h-4 w-4" />New field</button>} />
+      <PageHeader icon={Grid3x3} title={t('Fields')} subtitle="Farm divisions with their soil and irrigation characteristics"
+        actions={canEdit && <button className="btn-primary" onClick={() => crud.setForm({ mode: 'create' })} disabled={!farms.length}><Plus className="h-4 w-4" />{t('New field')}</button>} />
       <ErrorAlert message={error} onRetry={reload} />
       {loading ? <Loading /> : (
         <DataTable columns={columns} rows={fields} filter={{ label: 'farms', options: farms.map((f) => ({ value: String(f.id), label: f.name })), get: (r) => r.farm.id }} />

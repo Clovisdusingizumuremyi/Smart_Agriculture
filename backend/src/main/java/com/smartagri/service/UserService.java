@@ -4,6 +4,7 @@ import com.smartagri.dto.Requests.ProfileRequest;
 import com.smartagri.dto.Requests.UserAdminRequest;
 import com.smartagri.exception.ApiException;
 import com.smartagri.model.Enums.Role;
+import com.smartagri.model.PhoneNumbers;
 import com.smartagri.model.User;
 import com.smartagri.repository.UserRepository;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -104,11 +105,26 @@ public class UserService {
     }
 
     @Transactional
+    public User updateLanguage(String language) {
+        User u = get(access.currentUser().getId());
+        u.setLanguage(language);
+        return u;
+    }
+
+    @Transactional
     public User updateProfile(ProfileRequest req) {
         User u = get(access.currentUser().getId());
         u.setFullName(req.fullName().trim());
         u.setPhone(req.phone());
         u.setLocation(req.location());
+        if (req.whatsappNumber() != null) {
+            String wa = req.whatsappNumber().isBlank() ? null : req.whatsappNumber().trim();
+            if (wa != null && PhoneNumbers.international(wa) == null) throw ApiException.badRequest("WhatsApp number is not valid");
+            u.setWhatsappNumber(wa);
+        }
+        if (req.contactEmail() != null) u.setContactEmail(req.contactEmail().isBlank() ? null : req.contactEmail().trim().toLowerCase());
+        if (req.showWhatsapp() != null) u.setShowWhatsapp(req.showWhatsapp());
+        if (req.showEmail() != null) u.setShowEmail(req.showEmail());
         return u;
     }
 

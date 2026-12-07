@@ -7,6 +7,7 @@ import DataTable from '../components/DataTable';
 import FormModal from '../components/FormModal';
 import { Badge, ConfirmDialog, ErrorAlert, Loading, PageHeader, StatCard } from '../components/ui';
 import { date, num, today } from '../utils/format';
+import { t } from '../i18n';
 
 export default function Harvests() {
   const { hasRole } = useAuth();
@@ -19,8 +20,8 @@ export default function Harvests() {
 
   return (
     <div>
-      <PageHeader icon={Wheat} title="Harvest Management" subtitle="Record harvests and compare expected against actual production"
-        actions={canEdit && <button className="btn-primary" onClick={() => crud.setForm({ mode: 'create' })}><Plus className="h-4 w-4" />Record harvest</button>} />
+      <PageHeader icon={Wheat} title={t('Harvest Management')} subtitle="Record harvests and compare expected against actual production"
+        actions={canEdit && <button className="btn-primary" onClick={() => crud.setForm({ mode: 'create' })}><Plus className="h-4 w-4" />{t('Record harvest')}</button>} />
       {r && (
         <>
           <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -31,14 +32,14 @@ export default function Harvests() {
           {r.expectedVsActual.length > 0 && (
             <div className="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
               <div className="card p-5 lg:col-span-2">
-                <h3 className="mb-3 font-semibold">Expected vs actual production (kg)</h3>
+                <h3 className="mb-3 font-semibold">{t('Expected vs actual production (kg)')}</h3>
                 <ResponsiveContainer width="100%" height={260}>
                   <BarChart data={r.expectedVsActual}><CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" /><XAxis dataKey="label" tick={{ fontSize: 11 }} /><YAxis /><Tooltip formatter={(v) => `${num(v)} kg`} /><Legend />
-                    <Bar dataKey="expectedKg" name="Expected" fill="#94a3b8" radius={[4, 4, 0, 0]} /><Bar dataKey="actualKg" name="Actual" fill="#16a34a" radius={[4, 4, 0, 0]} /></BarChart>
+                    <Bar dataKey="expectedKg" name={t('Expected')} fill="#94a3b8" radius={[4, 4, 0, 0]} /><Bar dataKey="actualKg" name={t('Actual')} fill="#16a34a" radius={[4, 4, 0, 0]} /></BarChart>
                 </ResponsiveContainer>
               </div>
               <div className="card p-5">
-                <h3 className="mb-3 font-semibold">Yield performance</h3>
+                <h3 className="mb-3 font-semibold">{t('Yield performance')}</h3>
                 <ul className="space-y-3 text-sm">
                   {r.expectedVsActual.map((x) => (
                     <li key={x.plantingId}><p className="font-medium">{x.label}</p>
@@ -55,12 +56,12 @@ export default function Harvests() {
         <DataTable rows={harvests.data}
           columns={[
             { key: 'harvestDate', header: 'Date', render: (h) => date(h.harvestDate) },
-            { key: 'crop', header: 'Crop', render: (h) => `${h.planting.crop.name}${h.planting.variety ? ` (${h.planting.variety.name})` : ''}`, search: (h) => h.planting.crop.name },
+            { key: 'crop', header: 'Crop', render: (h) => `${t(h.planting.crop.name)}${h.planting.variety ? ` (${h.planting.variety.name})` : ''}`, search: (h) => h.planting.crop.name },
             { key: 'season', header: 'Season', render: (h) => h.planting.season || '—' },
             { key: 'loc', header: 'Location', render: (h) => `${h.planting.field.farm.name} / ${h.planting.field.name}`, search: (h) => h.planting.field.farm.name },
             { key: 'quantityKg', header: 'Quantity', render: (h) => <span className="font-medium">{num(h.quantityKg)} kg</span> },
             { key: 'expected', header: 'Expected', render: (h) => h.planting.expectedYieldKg ? `${num(h.planting.expectedYieldKg)} kg` : '—' },
-            { key: 'qualityGrade', header: 'Quality', render: (h) => <Badge tone={h.qualityGrade === 'A' ? 'green' : h.qualityGrade === 'REJECTED' ? 'red' : 'amber'}>Grade {h.qualityGrade}</Badge> },
+            { key: 'qualityGrade', header: 'Quality', render: (h) => <Badge tone={h.qualityGrade === 'A' ? 'green' : h.qualityGrade === 'REJECTED' ? 'red' : 'amber'}>{t('Grade')}{' '}{h.qualityGrade}</Badge> },
             ...(canEdit ? [{ key: 'a', header: '', render: (h) => (
               <div className="flex justify-end gap-1">
                 <button className="btn-ghost" onClick={() => crud.setForm({ mode: 'edit', row: h })}><Pencil className="h-4 w-4" /></button>
@@ -74,7 +75,7 @@ export default function Harvests() {
         onClose={() => crud.setForm(null)} onSaved={() => { harvests.reload(); report.reload(); plantings.reload(); }}
         fields={[
           { name: 'plantingId', label: 'Planting (crop & field)', type: 'select', required: true, full: true,
-            options: plantings.data.filter((p) => p.status === 'ACTIVE' || p.id === crud.form?.row?.planting.id).map((p) => ({ value: p.id, label: `${p.crop.name} - ${p.field.farm.name} / ${p.field.name}${p.season ? ` (${p.season})` : ''}` })) },
+            options: plantings.data.filter((p) => p.status === 'ACTIVE' || p.id === crud.form?.row?.planting.id).map((p) => ({ value: p.id, label: `${t(p.crop.name)} - ${p.field.farm.name} / ${p.field.name}${p.season ? ` (${p.season})` : ''}` })) },
           { name: 'harvestDate', label: 'Harvest date', type: 'date', required: true, max: today() },
           { name: 'quantityKg', label: 'Quantity (kg)', type: 'number', required: true, min: 0.01 },
           { name: 'qualityGrade', label: 'Quality grade', type: 'select', required: true, options: ['A', 'B', 'C', 'REJECTED'].map((g) => ({ value: g, label: g })) },
