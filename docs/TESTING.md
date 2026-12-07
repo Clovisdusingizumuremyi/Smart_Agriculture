@@ -105,3 +105,21 @@ Automated: `backend … ProductContactTest` (7 tests) and `frontend npm test` (3
 | TC-P8 | Farmer cannot modify another farmer's product | PUT/DELETE/publish/availability/photo → 403; buyer cannot create products | Pass |
 | TC-P9 | Unpublished products hidden | not in marketplace; buyer GET → 404; owner sees it without contact block | Pass |
 | TC-P10 | Privacy settings respected | farmer 2 e-mail hidden; hiding WhatsApp removes it immediately; invalid number/e-mail → 400 | Pass |
+
+## 8. Cart, crop profit/loss and languages (v4)
+Automated: backend `mvnw test` → **33 tests, 0 failures** (ApiIntegrationTest 23, ProductContactTest 9, FinanceSeasonTest 1); frontend `npm test` → **8 tests, 0 failures** (3 contact links, 5 translation engine).
+
+| ID | Scenario | Expected | Status |
+|---|---|---|---|
+| TC-22 | Preferred language saved on the account | default `en`; PATCH /auth/language `rw` → saved and returned at login; `de` → 400 | Pass |
+| TC-23 | Profit or loss of one crop | fertilizer applied to the planting counted automatically; a labour cost and a sale linked to the planting change `totalCost`, `revenue` and `profit`; `result` PROFIT/LOSS | Pass |
+| TC-P11 | Buyer's cart visible to the farmer | buyer adds product → farmer notified and sees it in /products/cart-interest; another farmer does not; checkout removes it from the cart | Pass |
+| TC-P12 | Finance summary states profit or loss | `result`, `marginPercent`, marketplace vs direct revenue | Pass |
+| TC-L1 | English is the default; translation is exact in RW/FR | `t('Explore Features')` → "Reba Ibiranga" / "Découvrir les fonctionnalités" | Pass |
+| TC-L2 | Server messages with values are translated | "Only 40 kg available" → "Seulement 40 kg disponibles" | Pass |
+| TC-L3 | No half-translated sentences | "All marketplace orders, payments and commissions" is not matched by the pattern "All {what}" | Pass |
+
+### Full-interface language check (system test)
+An automated headless-browser script opened **49 pages** (public, farmer, admin and buyer areas, including an open advisory article) in **Kinyarwanda** and in **French** and listed every visible text, tooltip and placeholder still in English.
+Result: only data typed by users (farm, field, person and product names, product descriptions) and technical identifiers (e.g. `marketplace.commissionRatePercent`) remain in their original form, which is intended.
+Note: the Kinyarwanda and French texts were written by the development team and should be reviewed by native speakers.

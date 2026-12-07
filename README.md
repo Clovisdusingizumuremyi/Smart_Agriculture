@@ -19,7 +19,7 @@ Smart_Agriculture/
 ├── frontend/     React single-page application (pages, components, api, context, utils)
 ├── ai-service/   FastAPI disease-detection micro-service (simulated mode + real-model support, training script)
 ├── iot/          ESP32 firmware (.ino) + HTTP sensor simulator
-├── database/     MySQL schema script (28 tables)
+├── database/     MySQL schema script (35 tables) + migrations V2–V4
 └── docs/         Blueprint/SRS, API reference, testing, team plan
 ```
 
@@ -58,9 +58,15 @@ All demo names, farms and figures are **fictional**.
 ### Roles (v2)
 The platform has exactly **three roles**: **ADMIN**, **FARMER** and **BUYER**.
 - Public registration (`/register`) creates **Farmer** or **Buyer** accounts only. Admin accounts are created by an existing admin, or once at first start through `ADMIN_EMAIL` / `ADMIN_PASSWORD` (≥ 12 characters) when no admin exists.
-- Farm workers and managers are recorded by the farmer as **farm staff** (name, phone, position) and assigned tasks; they don't need accounts.
 - The former Agricultural Officer role is replaced by the **Advisory** module (admin publishes guides) and admin review of disease reports.
 - Upgrading an existing v1 database: back it up, then start the new backend (automatic `LegacyRoleMigration`) or run `database/migrations/V2__three_roles.sql`. Users with retired roles are **kept**, converted to deactivated Farmer accounts and flagged with their old role.
+
+### Features added in v3/v4
+- **Farmer–buyer direct contact**: product photos, WhatsApp / e-mail buttons, privacy settings, publish/unpublish, availability, view counts.
+- **Buyer cart saved on the server**: farmers see which products are in buyers' carts and are notified.
+- **Profit or loss per crop**: all costs from planting to harvest (recorded costs + fertilizer/pesticide used + irrigation) against the crop's sales; cost per kg.
+- **Three languages**: English (default), Kinyarwanda, French – switch in the top bar, browser-language suggestion, choice saved per user; server messages, notifications, weather advice, AI results and advisory articles are translated.
+- Upgrading an existing MySQL database: run `database/migrations/V3__product_contact.sql` and `V4__cart_crop_finance_languages.sql` (or let `ddl-auto=update` add the columns).
 
 ## 2. Running with MySQL (production-like)
 
@@ -89,6 +95,7 @@ cd backend; .\mvnw.cmd spring-boot:run
 ## 3. Tests
 ```bash
 cd backend && ./mvnw test        # unit + integration tests (H2), see docs/TESTING.md
+cd frontend && npm test          # contact-link and translation unit tests
 cd frontend && npm run build     # compile check of the React app
 ```
 
