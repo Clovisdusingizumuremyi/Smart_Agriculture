@@ -1,0 +1,14 @@
+.git
+**/node_modules
+frontend/dist
+backend/target
+backend/uploads
+ai-service
+iot
+docs
+database
+**/*.log
+**/.env
+**/.venv
+.vscode
+.idea

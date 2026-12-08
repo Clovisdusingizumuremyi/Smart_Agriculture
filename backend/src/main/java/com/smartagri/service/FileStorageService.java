@@ -1,9 +1,13 @@
 package com.smartagri.service;
 
 import com.smartagri.exception.ApiException;
+import com.smartagri.model.StoredFile;
+import com.smartagri.repository.StoredFileRepository;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -15,20 +19,25 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Stores uploaded crop images outside the web root under random names.
- * Only JPEG/PNG/WEBP are accepted and the content's magic bytes are verified,
- * so a renamed executable cannot be uploaded. Files are served only through an
- * authenticated endpoint after an ownership check.
+ * Stores uploaded images under random names in the database (table stored_files), so they survive
+ * restarts on hosts with a temporary disk. Only JPEG/PNG/WEBP are accepted and the content's magic
+ * bytes are verified, so a renamed executable cannot be uploaded. Files are served only through
+ * endpoints that check access (product photos are public once attached to a product).
+ * Images saved on disk by older versions (app.upload-dir) are still readable.
  */
 @Service
 public class FileStorageService {
     private static final Map<String, String> ALLOWED = Map.of(
             "image/jpeg", ".jpg", "image/png", ".png", "image/webp", ".webp");
-    private final Path root;
+    private static final Map<String, String> TYPE_BY_EXT = Map.of(
+            ".jpg", "image/jpeg", ".png", "image/png", ".webp", "image/webp");
+    private static final int MAX_BYTES = 5 * 1024 * 1024;
+    private final Path legacyRoot;
+    private final StoredFileRepository repo;
 
-    public FileStorageService(@Value("${app.upload-dir}") String dir) throws IOException {
-        this.root = Paths.get(dir).toAbsolutePath().normalize();
-        Files.createDirectories(root);
+    public FileStorageService(@Value("${app.upload-dir}") String dir, StoredFileRepository repo) {
+        this.legacyRoot = Paths.get(dir).toAbsolutePath().normalize();
+        this.repo = repo;
     }
 
     public String storeImage(MultipartFile file) {
@@ -36,30 +45,38 @@ public class FileStorageService {
         String ext = ALLOWED.get(file.getContentType());
         if (ext == null) throw ApiException.badRequest("Only JPEG, PNG or WEBP images are allowed");
         try {
-            byte[] head = new byte[12];
-            try (InputStream in = file.getInputStream()) {
-                if (in.readNBytes(head, 0, 12) < 12 || !isImage(head)) throw ApiException.badRequest("File content is not a valid image");
-            }
-            String name = UUID.randomUUID() + ext;
-            try (InputStream in = file.getInputStream()) {
-                Files.copy(in, root.resolve(name), StandardCopyOption.REPLACE_EXISTING);
-            }
-            return name;
+            byte[] data = file.getBytes();
+            if (data.length > MAX_BYTES) throw ApiException.badRequest("File is too large (max 5 MB)");
+            if (data.length < 12 || !isImage(data)) throw ApiException.badRequest("File content is not a valid image");
+            return save(data, ext);
         } catch (IOException e) {
-            throw new ApiException(org.springframework.http.HttpStatus.INTERNAL_SERVER_ERROR, "Could not store the file");
+            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "Could not store the file");
         }
     }
 
     /** Stores a bundled image (e.g. demo product photos from the classpath). */
     public String storeStream(InputStream in, String ext) throws IOException {
-        String name = UUID.randomUUID() + ext;
-        Files.copy(in, root.resolve(name), StandardCopyOption.REPLACE_EXISTING);
-        return name;
+        return save(in.readAllBytes(), ext);
+    }
+
+    private String save(byte[] data, String ext) {
+        StoredFile f = new StoredFile();
+        f.setName(UUID.randomUUID() + ext);
+        f.setContentType(TYPE_BY_EXT.getOrDefault(ext, "application/octet-stream"));
+        f.setSizeBytes(data.length);
+        f.setData(data);
+        return repo.save(f).getName();
     }
 
     public Resource load(String name) {
-        Path p = root.resolve(name).normalize();
-        if (!p.startsWith(root)) throw ApiException.forbidden(); // path traversal guard
+        var stored = repo.findById(name);
+        if (stored.isPresent()) {
+            return new ByteArrayResource(stored.get().getData()) {
+                @Override public String getFilename() { return name; }
+            };
+        }
+        Path p = legacyRoot.resolve(name).normalize();
+        if (!p.startsWith(legacyRoot)) throw ApiException.forbidden(); // path traversal guard
         try {
             Resource r = new UrlResource(p.toUri());
             if (!r.exists()) throw ApiException.notFound("File");
@@ -68,8 +85,6 @@ public class FileStorageService {
             throw ApiException.notFound("File");
         }
     }
-
-    public Path path(String name) { return root.resolve(name).normalize(); }
 
     private static boolean isImage(byte[] b) {
         boolean jpg = (b[0] & 0xFF) == 0xFF && (b[1] & 0xFF) == 0xD8;
