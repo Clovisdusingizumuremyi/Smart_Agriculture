@@ -45,6 +45,8 @@ public class SecurityConfig {
                 // product photos are public marketing content (served only if attached to a product)
                 .requestMatchers(HttpMethod.GET, "/api/products/images/**").permitAll()
                 .requestMatchers("/error").permitAll()
+                // the website itself (React build served by this server in production); every /api call stays protected
+                .requestMatchers(req -> !req.getRequestURI().startsWith("/api/")).permitAll()
                 .anyRequest().authenticated())
             .exceptionHandling(e -> e
                 .authenticationEntryPoint((req, res, ex) -> {

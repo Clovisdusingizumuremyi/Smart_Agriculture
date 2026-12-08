@@ -19,7 +19,7 @@ Smart_Agriculture/
 ├── frontend/     React single-page application (pages, components, api, context, utils)
 ├── ai-service/   FastAPI disease-detection micro-service (simulated mode + real-model support, training script)
 ├── iot/          ESP32 firmware (.ino) + HTTP sensor simulator
-├── database/     MySQL schema script (35 tables) + migrations V2–V4
+├── database/     MySQL schema script (36 tables) + migrations V2–V5
 └── docs/         Blueprint/SRS, API reference, testing, team plan
 ```
 
@@ -112,5 +112,6 @@ cd frontend && npm run build     # compile check of the React app
 - [docs/BLUEPRINT.md](docs/BLUEPRINT.md) – project blueprint / proposal & SRS (sections 1–28, diagrams)
 - [docs/API.md](docs/API.md) – REST API reference
 - [docs/TESTING.md](docs/TESTING.md) – test strategy & test cases
+- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) – putting the app online (Render + Aiven, free)
 - [docs/TEAM_PLAN.md](docs/TEAM_PLAN.md) – WBS, timeline, Git workflow, risks
 - [ai-service/README.md](ai-service/README.md), [iot/README.md](iot/README.md)

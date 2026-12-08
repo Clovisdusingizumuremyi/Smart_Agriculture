@@ -1,7 +1,7 @@
 -- =====================================================================
---  Smart Agriculture Management and Monitoring System - MySQL 8 schema (v4: ADMIN / FARMER / BUYER, cart, crop finance, 3 languages)
+--  Smart Agriculture Management and Monitoring System - MySQL 8 schema (v5: ADMIN / FARMER / BUYER, cart, crop finance, 3 languages, images in DB)
 --  Generated from the JPA entities (Hibernate, MySQLDialect) so that the
---  script and the application are always identical. 35 tables, InnoDB,
+--  script and the application are always identical. 36 tables, InnoDB,
 --  utf8mb4. Foreign keys use RESTRICT (default) so that records that are
 --  still referenced cannot be deleted - the API returns HTTP 409 instead.
 --
@@ -47,6 +47,7 @@ create table tasks (due_date date, completed_at datetime(6), created_at datetime
 create table treatments (recovery_percent integer, treatment_date date not null, created_at datetime(6) not null, id bigint not null auto_increment, recorded_by bigint, report_id bigint not null, updated_at datetime(6), product_used varchar(120), description varchar(1000) not null, primary key (id)) engine=InnoDB;
 create table users (active bit not null, show_email bit not null, show_whatsapp bit not null, suspended bit not null, language varchar(5) not null, created_at datetime(6) not null, id bigint not null auto_increment, last_login_at datetime(6), updated_at datetime(6), legacy_role varchar(20), phone varchar(30), whatsapp_number varchar(30), full_name varchar(120) not null, contact_email varchar(150), email varchar(150) not null, location varchar(150), suspension_reason varchar(300), password_hash varchar(255) not null, role enum ('ADMIN','BUYER','FARMER') not null, primary key (id)) engine=InnoDB;
 create table weather_records (humidity float(53), precipitation_mm float(53), temperature_c float(53), weather_code integer, wind_speed_kmh float(53), farm_id bigint not null, id bigint not null auto_increment, recorded_at datetime(6) not null, summary varchar(120), primary key (id)) engine=InnoDB;
+create table stored_files (size_bytes bigint not null, created_at datetime(6) not null, content_type varchar(50) not null, name varchar(100) not null, data longblob not null, primary key (name)) engine=InnoDB;
 create index idx_adv_category on advisory_articles (category);
 alter table agro_inputs add constraint uk_input_owner_name unique (owner_id, name);
 create index idx_audit_time on audit_logs (created_at);

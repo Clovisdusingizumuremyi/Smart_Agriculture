@@ -8,7 +8,6 @@ import com.smartagri.repository.DiseasePredictionRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.core.io.FileSystemResource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
@@ -54,7 +53,7 @@ public class AiService {
         plans.checkAiLimit(access.currentUser());
         String stored = files.storeImage(image);
         var body = new LinkedMultiValueMap<String, Object>();
-        body.add("file", new FileSystemResource(files.path(stored)));
+        body.add("file", files.load(stored));
         Map<String, Object> res;
         try {
             res = client.post().uri(aiUrl + "/predict").contentType(MediaType.MULTIPART_FORM_DATA)
