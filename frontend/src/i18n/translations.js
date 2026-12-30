@@ -919,4 +919,5 @@ export const DICT = {
   "seeds, fertilizer, labour, irrigation...": ["imbuto, ifumbire, abakozi, kuhira...", "semences, engrais, main-d'œuvre, irrigation..."],
   "Marketplace commission": ["Komisiyo y'isoko", "Commission du marché"],
   "Tip: record every cost (seeds, inputs, labour, transport) and every sale so the result is accurate. Fertilizer purchases and irrigation costs are added automatically.": ["Inama: andika buri kiguzi (imbuto, inyongeramusaruro, abakozi, ubwikorezi) na buri cyagurishijwe kugira ngo igisubizo kibe nyacyo. Ifumbire waguze n'ikiguzi cyo kuhira byandikwa ubwabyo.", "Astuce : enregistrez chaque coût (semences, intrants, main-d'œuvre, transport) et chaque vente pour un résultat exact. Les achats d'engrais et les coûts d'irrigation sont ajoutés automatiquement."],
+  "The first analysis can take up to a minute while the AI service starts.": ["Isesengura rya mbere rishobora gufata umunota umwe mu gihe serivisi ya AI itangira.", "La première analyse peut prendre jusqu'à une minute le temps que le service IA démarre."],
 };

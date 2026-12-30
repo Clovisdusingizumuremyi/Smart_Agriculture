@@ -1,0 +1,7 @@
+# Minimal runtime for the online AI service (Render free plan, 512 MB): TFLite model, no full TensorFlow.
+fastapi==0.115.6
+uvicorn==0.34.0
+python-multipart==0.0.20
+pillow>=11.0.0
+numpy>=1.26,<2.2
+ai-edge-litert>=1.2

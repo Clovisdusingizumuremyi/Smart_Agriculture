@@ -3,9 +3,10 @@ Smart Agriculture - AI crop disease detection micro-service.
 
 Modes
 -----
-1. MODEL mode: if model/model.onnx (+ onnxruntime) or model/model.keras (+ tensorflow) exists together
-   with model/labels.txt, a trained image classifier is used (e.g. MobileNetV2 trained on PlantVillage,
-   see train_model.py).
+1. MODEL mode: if model/model.tflite (+ ai-edge-litert), model/model.onnx (+ onnxruntime) or
+   model/model.keras (+ tensorflow) exists together with model/labels.txt, a trained image classifier is
+   used (MobileNetV2 trained on PlantVillage, see train_model.py). The .tflite file is the one deployed
+   online because its runtime is small enough for a 512 MB server.
 2. SIMULATED mode (default): no trained model is available, so a transparent colour-analysis heuristic
    is used for development/demonstration. Every response then carries "simulated": true and the UI shows
    a clear warning. It is NOT a real diagnosis.
@@ -36,9 +37,20 @@ class Classifier:
         labels_file = MODEL_DIR / "labels.txt"
         if labels_file.exists():
             self.labels = [l.strip() for l in labels_file.read_text(encoding="utf-8").splitlines() if l.strip()]
-        onnx_path, keras_path = MODEL_DIR / "model.onnx", MODEL_DIR / "model.keras"
+        tflite_path, onnx_path, keras_path = MODEL_DIR / "model.tflite", MODEL_DIR / "model.onnx", MODEL_DIR / "model.keras"
         try:
-            if onnx_path.exists() and self.labels:
+            if tflite_path.exists() and self.labels:
+                try:
+                    from ai_edge_litert.interpreter import Interpreter  # small runtime (optional dependency)
+                except ImportError:
+                    import tensorflow as tf  # full TensorFlow also works
+                    Interpreter = tf.lite.Interpreter
+                self.interpreter = Interpreter(model_path=str(tflite_path))
+                self.interpreter.allocate_tensors()
+                self.tfl_in = self.interpreter.get_input_details()[0]["index"]
+                self.tfl_out = self.interpreter.get_output_details()[0]["index"]
+                self.backend, self.name = "tflite", f"TFLite:{tflite_path.name}"
+            elif onnx_path.exists() and self.labels:
                 import onnxruntime as ort  # optional dependency
                 self.session = ort.InferenceSession(str(onnx_path), providers=["CPUExecutionProvider"])
                 self.input_name = self.session.get_inputs()[0].name
@@ -63,7 +75,11 @@ class Classifier:
             return simulate(img)
         x = np.asarray(img.resize((IMG_SIZE, IMG_SIZE)), dtype=np.float32)[None, ...]
         # The training script bakes MobileNetV2 preprocessing into the model, so raw 0-255 pixels go in.
-        if self.backend == "onnx":
+        if self.backend == "tflite":
+            self.interpreter.set_tensor(self.tfl_in, x)
+            self.interpreter.invoke()
+            probs = self.interpreter.get_tensor(self.tfl_out)[0]
+        elif self.backend == "onnx":
             probs = self.session.run(None, {self.input_name: x})[0][0]
         else:
             probs = self.model.predict(x, verbose=0)[0]
@@ -121,7 +137,7 @@ async def predict(file: UploadFile = File(...)):
     except (UnidentifiedImageError, OSError):
         raise HTTPException(400, "File is not a valid image")
     label, confidence, top = clf.predict(img)
-    readable = label.replace("___", " - ").replace("_", " ")
+    readable = label.replace("___", " - ").replace("_", " ").strip()
     return {
         "predicted_class": readable,
         "confidence": round(confidence, 4),
