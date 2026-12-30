@@ -1,0 +1,166 @@
+{
+  "dataset": "PlantVillage (color), https://huggingface.co/datasets/mohanty/PlantVillage",
+  "model": "MobileNetV2 transfer learning",
+  "image_size": 224,
+  "epochs_frozen": 5,
+  "epochs_finetune": 2,
+  "classes": 38,
+  "validation_images": 10861,
+  "validation_accuracy": 0.964,
+  "training_minutes": 114.1,
+  "per_class": {
+    "Apple___Apple_scab": {
+      "images": 126,
+      "accuracy": 0.9127
+    },
+    "Apple___Black_rot": {
+      "images": 132,
+      "accuracy": 0.9924
+    },
+    "Apple___Cedar_apple_rust": {
+      "images": 55,
+      "accuracy": 0.9818
+    },
+    "Apple___healthy": {
+      "images": 329,
+      "accuracy": 0.997
+    },
+    "Blueberry___healthy": {
+      "images": 295,
+      "accuracy": 0.9932
+    },
+    "Cherry_(including_sour)___Powdery_mildew": {
+      "images": 232,
+      "accuracy": 0.9871
+    },
+    "Cherry_(including_sour)___healthy": {
+      "images": 167,
+      "accuracy": 0.982
+    },
+    "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot": {
+      "images": 108,
+      "accuracy": 0.9722
+    },
+    "Corn_(maize)___Common_rust_": {
+      "images": 219,
+      "accuracy": 1.0
+    },
+    "Corn_(maize)___Northern_Leaf_Blight": {
+      "images": 195,
+      "accuracy": 0.8154
+    },
+    "Corn_(maize)___healthy": {
+      "images": 227,
+      "accuracy": 1.0
+    },
+    "Grape___Black_rot": {
+      "images": 274,
+      "accuracy": 0.9854
+    },
+    "Grape___Esca_(Black_Measles)": {
+      "images": 268,
+      "accuracy": 0.9739
+    },
+    "Grape___Leaf_blight_(Isariopsis_Leaf_Spot)": {
+      "images": 222,
+      "accuracy": 1.0
+    },
+    "Grape___healthy": {
+      "images": 85,
+      "accuracy": 0.9882
+    },
+    "Orange___Haunglongbing_(Citrus_greening)": {
+      "images": 1106,
+      "accuracy": 0.9982
+    },
+    "Peach___Bacterial_spot": {
+      "images": 466,
+      "accuracy": 0.9979
+    },
+    "Peach___healthy": {
+      "images": 81,
+      "accuracy": 0.9753
+    },
+    "Pepper,_bell___Bacterial_spot": {
+      "images": 217,
+      "accuracy": 0.9816
+    },
+    "Pepper,_bell___healthy": {
+      "images": 294,
+      "accuracy": 0.9694
+    },
+    "Potato___Early_blight": {
+      "images": 203,
+      "accuracy": 0.9704
+    },
+    "Potato___Late_blight": {
+      "images": 202,
+      "accuracy": 0.9703
+    },
+    "Potato___healthy": {
+      "images": 25,
+      "accuracy": 1.0
+    },
+    "Raspberry___healthy": {
+      "images": 76,
+      "accuracy": 1.0
+    },
+    "Soybean___healthy": {
+      "images": 999,
+      "accuracy": 0.998
+    },
+    "Squash___Powdery_mildew": {
+      "images": 359,
+      "accuracy": 0.9944
+    },
+    "Strawberry___Leaf_scorch": {
+      "images": 229,
+      "accuracy": 0.9913
+    },
+    "Strawberry___healthy": {
+      "images": 95,
+      "accuracy": 0.9684
+    },
+    "Tomato___Bacterial_spot": {
+      "images": 438,
+      "accuracy": 0.8927
+    },
+    "Tomato___Early_blight": {
+      "images": 186,
+      "accuracy": 0.7419
+    },
+    "Tomato___Late_blight": {
+      "images": 376,
+      "accuracy": 0.9628
+    },
+    "Tomato___Leaf_Mold": {
+      "images": 189,
+      "accuracy": 0.9048
+    },
+    "Tomato___Septoria_leaf_spot": {
+      "images": 335,
+      "accuracy": 0.8716
+    },
+    "Tomato___Spider_mites Two-spotted_spider_mite": {
+      "images": 334,
+      "accuracy": 0.8353
+    },
+    "Tomato___Target_Spot": {
+      "images": 279,
+      "accuracy": 0.9211
+    },
+    "Tomato___Tomato_Yellow_Leaf_Curl_Virus": {
+      "images": 1044,
+      "accuracy": 0.9741
+    },
+    "Tomato___Tomato_mosaic_virus": {
+      "images": 77,
+      "accuracy": 0.9351
+    },
+    "Tomato___healthy": {
+      "images": 317,
+      "accuracy": 1.0
+    }
+  },
+  "note": "Validation images come from the same lab-style dataset; accuracy on real field photos is lower."
+}

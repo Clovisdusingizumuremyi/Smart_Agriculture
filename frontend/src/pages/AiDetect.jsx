@@ -29,7 +29,7 @@ export default function AiDetect() {
     const fd = new FormData();
     fd.append('file', file);
     setBusy(true); setError('');
-    try { const { data } = await api.post('/ai/predict', fd, { timeout: 60000 }); setResult(data); history.reload(); }
+    try { const { data } = await api.post('/ai/predict', fd, { timeout: 150000 }); /* the free AI server may need ~1 min to wake up */ setResult(data); history.reload(); }
     catch (e) { setError(errorMessage(e)); } finally { setBusy(false); }
   };
 
@@ -49,6 +49,7 @@ export default function AiDetect() {
           </label>
           <div className="mt-4"><ErrorAlert message={error} /></div>
           <button className="btn-primary w-full" disabled={!file || busy} onClick={analyse}>{busy ? <Spinner className="h-4 w-4 text-white" /> : <Sparkles className="h-4 w-4" />}{t('Analyse image')}</button>
+          {busy && <p className="mt-2 text-center text-xs text-slate-500">{t('The first analysis can take up to a minute while the AI service starts.')}</p>}
         </div>
         <div className="card p-5">
           <h3 className="mb-4 font-semibold">{t('Result')}</h3>

@@ -20,3 +20,15 @@ services:
         value: "true"
       - key: SCHEDULER_ENABLED
         value: "true"
+      - key: AI_SERVICE_URL    # public URL of the AI service below, e.g. https://smart-agriculture-ai-xxxx.onrender.com
+        sync: false
+
+  # AI crop-disease detection (FastAPI + TFLite MobileNetV2 trained on PlantVillage)
+  - type: web
+    name: smart-agriculture-ai
+    runtime: docker
+    plan: free
+    branch: main
+    dockerfilePath: ./ai-service/Dockerfile
+    dockerContext: ./ai-service
+    healthCheckPath: /health
